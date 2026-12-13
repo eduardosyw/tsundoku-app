@@ -4,7 +4,7 @@ Estante virtual e lista de desejos para uso pessoal, feita para substituir uma l
 
 *Tsundoku* (積ん読) é a palavra japonesa para o hábito de comprar livros e deixá-los empilhados à espera de leitura.
 
-![Estante com livros em português e em inglês](docs/estante.png)
+![Aba "Quero ler" com livros em português e em inglês, uma série e dois livros na fila](docs/estante.png)
 
 ## O que faz
 
