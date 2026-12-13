@@ -34,6 +34,7 @@ import com.tsundoku.dto.BookCard;
 import com.tsundoku.dto.BookForm;
 import com.tsundoku.dto.FinishReadingForm;
 import com.tsundoku.dto.ShelfEntry;
+import com.tsundoku.dto.ShelfFilter;
 import com.tsundoku.dto.ShelfSection;
 import com.tsundoku.model.Language;
 import com.tsundoku.model.ReadingStatus;
@@ -47,6 +48,8 @@ import com.tsundoku.service.ShelfService;
 @WebMvcTest(BookController.class)
 @WithMockUser
 class BookControllerTest {
+
+	private static final ShelfFilter ALL = new ShelfFilter(null, null, null, null);
 
 	@Autowired
 	private MockMvc mockMvc;
@@ -65,20 +68,20 @@ class BookControllerTest {
 
 	@Test
 	void listShowsBooksWithAmazonLinkAndCover() throws Exception {
-		when(shelfService.findSections(ReadingStatus.QUERO_LER)).thenReturn(shelf(ShelfEntry.ofBook(card("https://capas.example/1.jpg"))));
+		when(shelfService.findSections(ALL.withStatus(ReadingStatus.QUERO_LER))).thenReturn(shelf(ShelfEntry.ofBook(card("https://capas.example/1.jpg"))));
 
 		mockMvc.perform(get("/"))
 				.andExpect(status().isOk())
 				.andExpect(content().string(allOf(containsString("Dom Casmurro"), containsString("1 livro<"),
 						containsString("href=\"https://www.amazon.com.br/s?k=Dom+Casmurro\""),
 						containsString("src=\"https://capas.example/1.jpg\""),
-						containsString("action=\"/books/7/delete\""))));
+						containsString("hx-post=\"/books/7/delete\""))));
 	}
 
 	@Test
 	void listShowsSeriesAsOneExpandableItem() throws Exception {
 		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", List.of(card(null), card(null)));
-		when(shelfService.findSections(ReadingStatus.QUERO_LER)).thenReturn(shelf(series));
+		when(shelfService.findSections(ALL.withStatus(ReadingStatus.QUERO_LER))).thenReturn(shelf(series));
 
 		mockMvc.perform(get("/"))
 				.andExpect(content().string(allOf(containsString("<details"), containsString("Trilogia do Realismo"),
@@ -89,14 +92,14 @@ class BookControllerTest {
 
 	@Test
 	void listOmitsImageWhenBookHasNoCover() throws Exception {
-		when(shelfService.findSections(ReadingStatus.QUERO_LER)).thenReturn(shelf(ShelfEntry.ofBook(card(null))));
+		when(shelfService.findSections(ALL.withStatus(ReadingStatus.QUERO_LER))).thenReturn(shelf(ShelfEntry.ofBook(card(null))));
 
 		mockMvc.perform(get("/")).andExpect(content().string(not(containsString("<img"))));
 	}
 
 	@Test
 	void listFiltersByStatus() throws Exception {
-		when(shelfService.findSections(ReadingStatus.LENDO)).thenReturn(List.of());
+		when(shelfService.findSections(ALL.withStatus(ReadingStatus.LENDO))).thenReturn(List.of());
 
 		mockMvc.perform(get("/").param("status", "LENDO"))
 				.andExpect(status().isOk())
@@ -118,7 +121,7 @@ class BookControllerTest {
 
 	@Test
 	void listAllShowsBooksOfEveryStatus() throws Exception {
-		when(shelfService.findSections(null)).thenReturn(shelf(ShelfEntry.ofBook(card(null))));
+		when(shelfService.findSections(ALL)).thenReturn(shelf(ShelfEntry.ofBook(card(null))));
 
 		mockMvc.perform(get("/books"))
 				.andExpect(content().string(allOf(containsString("Dom Casmurro"),
@@ -131,12 +134,40 @@ class BookControllerTest {
 	}
 
 	@Test
-	void deleteGoesBackToTheSameTab() throws Exception {
-		mockMvc.perform(post("/books/7/delete").with(csrf()).param("filter", "LIDO")).andExpect(redirectedUrl("/?status=LIDO"));
-		mockMvc.perform(post("/books/8/delete").with(csrf()).param("filter", "")).andExpect(redirectedUrl("/books"));
+	void deleteReturnsOnlyTheShelfWithTheSameFilters() throws Exception {
+		mockMvc.perform(post("/books/7/delete").with(csrf()).param("status", "LIDO").param("q", "duna"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(allOf(containsString("id=\"shelf\""), not(containsString("<html")))));
 
 		verify(bookService).delete(7L);
-		verify(bookService).delete(8L);
+		verify(shelfService).findSections(new ShelfFilter(ReadingStatus.LIDO, "duna", null, null));
+	}
+
+	@Test
+	void filtersAreCombinedAndKeptInTheTabsAndFields() throws Exception {
+		ShelfFilter filter = new ShelfFilter(ReadingStatus.LIDO, "duna", Language.EN, "Fantasia");
+		when(shelfService.findSections(filter)).thenReturn(shelf(ShelfEntry.ofBook(card(null))));
+		when(shelfService.findGenres()).thenReturn(List.of("Biografia", "Fantasia"));
+
+		mockMvc.perform(get("/").param("status", "LIDO").param("q", " duna ").param("language", "EN").param("genre", "Fantasia"))
+				.andExpect(content().string(allOf(containsString("1 livro encontrado"), containsString("value=\"duna\""),
+						containsString("value=\"EN\" selected"), containsString("value=\"Fantasia\" selected"),
+						containsString("href=\"/books?q=duna&amp;language=EN&amp;genre=Fantasia\""),
+						containsString("href=\"/?status=LIDO\">Limpar filtros"))));
+	}
+
+	@Test
+	void blankFiltersAreIgnored() throws Exception {
+		mockMvc.perform(get("/books").param("q", "").param("language", "").param("genre", "")).andExpect(status().isOk());
+
+		verify(shelfService).findSections(ALL);
+	}
+
+	@Test
+	void emptySearchOffersToLookInEveryTab() throws Exception {
+		mockMvc.perform(get("/").param("q", "duna"))
+				.andExpect(content().string(allOf(containsString("Nenhum livro encontrado em “Quero ler”"),
+						containsString(">Procurar em todos<"), containsString("href=\"/?status=QUERO_LER\">Limpar filtros"))));
 	}
 
 	@Test
@@ -211,9 +242,9 @@ class BookControllerTest {
 	@Test
 	void updateStatusReturnsOnlyTheShelfWithTheSameFilterAndOpenSeries() throws Exception {
 		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", List.of(card(null)));
-		when(shelfService.findSections(ReadingStatus.QUERO_LER)).thenReturn(shelf(series));
+		when(shelfService.findSections(ALL.withStatus(ReadingStatus.QUERO_LER))).thenReturn(shelf(series));
 
-		mockMvc.perform(post("/books/7/status").with(csrf()).param("status", "LENDO").param("filter", "QUERO_LER")
+		mockMvc.perform(post("/books/7/status").with(csrf()).param("newStatus", "LENDO").param("status", "QUERO_LER")
 				.param("openSeries", "3-PT"))
 				.andExpect(status().isOk())
 				.andExpect(content().string(allOf(containsString("id=\"shelf\""), containsString("open=\"open\""),
@@ -230,7 +261,7 @@ class BookControllerTest {
 		book.setRating(4);
 		when(bookService.findForm(7L)).thenReturn(book);
 
-		mockMvc.perform(post("/books/7/status").with(csrf()).param("status", "LIDO").param("filter", ""))
+		mockMvc.perform(post("/books/7/status").with(csrf()).param("newStatus", "LIDO"))
 				.andExpect(status().isOk())
 				.andExpect(content().string(allOf(containsString("showModal"), containsString("Dom Casmurro"),
 						containsString("hx-post=\"/books/7/finish\""), containsString("value=\"2024-05-10\""),

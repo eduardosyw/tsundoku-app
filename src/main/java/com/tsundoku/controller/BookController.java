@@ -15,6 +15,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.tsundoku.dto.BookForm;
 import com.tsundoku.dto.FinishReadingForm;
+import com.tsundoku.dto.ShelfFilter;
 import com.tsundoku.model.ReadingStatus;
 import com.tsundoku.service.BookSearchService;
 import com.tsundoku.service.BookService;
@@ -56,15 +57,13 @@ public class BookController {
 
 	/** O site abre na lista de desejos. As outras abas usam o mesmo endereço com ?status=. */
 	@GetMapping("/")
-	public String list(@RequestParam(name = "status", defaultValue = "QUERO_LER") ReadingStatus status, Model model) {
-		addShelf(model, status, Set.of());
-		return "books/list";
+	public String list(@ModelAttribute("filter") ShelfFilter filter, Model model) {
+		return showShelf(model, filter.status() == null ? filter.withStatus(ReadingStatus.QUERO_LER) : filter);
 	}
 
 	@GetMapping("/books")
-	public String listAll(Model model) {
-		addShelf(model, null, Set.of());
-		return "books/list";
+	public String listAll(@ModelAttribute("filter") ShelfFilter filter, Model model) {
+		return showShelf(model, filter.withStatus(null));
 	}
 
 	@GetMapping("/books/new")
@@ -119,15 +118,15 @@ public class BookController {
 
 	/**
 	 * Troca rápida de status na estante.
-	 * @param filter aba selecionada, para a estante voltar com o mesmo filtro
+	 * @param filter aba e filtros que estavam na tela, para a estante voltar igual
 	 * @param openSeries séries que estavam abertas na tela, para continuarem abertas
 	 */
 	@PostMapping("/books/{id}/status")
-	public String updateStatus(@PathVariable("id") Long id, @RequestParam("status") ReadingStatus status,
-			@RequestParam(name = "filter", required = false) ReadingStatus filter,
+	public String updateStatus(@PathVariable("id") Long id, @RequestParam("newStatus") ReadingStatus newStatus,
+			@ModelAttribute("filter") ShelfFilter filter,
 			@RequestParam(name = "openSeries", defaultValue = "") Set<String> openSeries, Model model) {
-		bookService.updateStatus(id, status);
-		if (status == ReadingStatus.LIDO) {
+		bookService.updateStatus(id, newStatus);
+		if (newStatus == ReadingStatus.LIDO) {
 			BookForm book = bookService.findForm(id);
 			model.addAttribute("finishForm", FinishReadingForm.from(book));
 			addFinishedBook(model, id, book);
@@ -138,7 +137,7 @@ public class BookController {
 
 	@PostMapping("/books/{id}/finish")
 	public String finish(@PathVariable("id") Long id, @Valid @ModelAttribute("finishForm") FinishReadingForm form,
-			BindingResult result, @RequestParam(name = "filter", required = false) ReadingStatus filter,
+			BindingResult result, @ModelAttribute("filter") ShelfFilter filter,
 			@RequestParam(name = "openSeries", defaultValue = "") Set<String> openSeries, Model model) {
 		if (result.hasErrors()) {
 			addFinishedBook(model, id, bookService.findForm(id));
@@ -151,25 +150,28 @@ public class BookController {
 	}
 
 	@PostMapping("/books/{id}/delete")
-	public String delete(@PathVariable("id") Long id,
-			@RequestParam(name = "filter", required = false) ReadingStatus filter, RedirectAttributes redirect) {
+	public String delete(@PathVariable("id") Long id, @ModelAttribute("filter") ShelfFilter filter,
+			@RequestParam(name = "openSeries", defaultValue = "") Set<String> openSeries, Model model) {
 		bookService.delete(id);
-		redirect.addFlashAttribute("message", "Livro excluído.");
-		return redirectToShelf(filter, redirect);
+		addShelf(model, filter, openSeries);
+		return SHELF_UPDATE_VIEW;
 	}
 
-	/** Volta para a aba em que o livro está, para ele não sumir da tela depois de salvo. Sem status, vai para "Todos". */
+	/** Volta para a aba em que o livro está, para ele não sumir da tela depois de salvo. */
 	private String redirectToShelf(ReadingStatus status, RedirectAttributes redirect) {
-		if (status == null) {
-			return "redirect:/books";
-		}
 		redirect.addAttribute("status", status);
 		return "redirect:/";
 	}
 
-	private void addShelf(Model model, ReadingStatus status, Set<String> openSeries) {
-		model.addAttribute("shelf", shelfService.findSections(status));
-		model.addAttribute("selectedStatus", status);
+	private String showShelf(Model model, ShelfFilter filter) {
+		addShelf(model, filter, Set.of());
+		model.addAttribute("genres", shelfService.findGenres());
+		return "books/list";
+	}
+
+	private void addShelf(Model model, ShelfFilter filter, Set<String> openSeries) {
+		model.addAttribute("shelf", shelfService.findSections(filter));
+		model.addAttribute("filter", filter);
 		model.addAttribute("openSeries", openSeries);
 	}
 

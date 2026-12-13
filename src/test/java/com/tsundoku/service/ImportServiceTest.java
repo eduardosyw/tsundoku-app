@@ -45,7 +45,7 @@ class ImportServiceTest {
 		onShelf.setTitle("Sapiens: História Breve da Humanidade");
 		onShelf.setLanguage(Language.PT);
 		onShelf.setStatus(ReadingStatus.LIDO);
-		when(bookRepository.findForShelf(null)).thenReturn(List.of(onShelf));
+		when(bookRepository.findAll()).thenReturn(List.of(onShelf));
 
 		List<ImportItem> items = service.preview("sapiens\no andar do bêbado\nEN:\nSapiens", Language.PT).getItems();
 
@@ -99,7 +99,7 @@ class ImportServiceTest {
 		onShelf.setIsbn("9788580410327");
 		onShelf.setLanguage(Language.PT);
 		onShelf.setStatus(ReadingStatus.LIDO);
-		when(bookRepository.findForShelf(null)).thenReturn(List.of(onShelf));
+		when(bookRepository.findAll()).thenReturn(List.of(onShelf));
 
 		service.applySuggestion(item, new BookSearchResult("Temor do Sabio", null, "9788580410327", null, null, null));
 

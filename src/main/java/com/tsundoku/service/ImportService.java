@@ -36,7 +36,7 @@ public class ImportService {
 	 * @param language idioma das linhas que vierem antes do primeiro cabeçalho
 	 */
 	public ImportForm preview(String text, Language language) {
-		List<Book> shelf = bookRepository.findForShelf(null);
+		List<Book> shelf = bookRepository.findAll();
 		List<String> seriesNames = seriesService.findNames();
 		ImportForm form = new ImportForm();
 		for (Entry entry : BookListParser.parse(text, language)) {
@@ -63,13 +63,13 @@ public class ImportService {
 		book.setIsbn(suggestion.isbn());
 		book.setCoverUrl(suggestion.coverUrl());
 		book.setPageCount(suggestion.pageCount());
-		markIfRepeated(item, bookRepository.findForShelf(null), List.of());
+		markIfRepeated(item, bookRepository.findAll(), List.of());
 	}
 
 	/** Descarta a sugestão: o livro volta a ser o que estava escrito na lista, no idioma escolhido na prévia. */
 	public void restoreOriginal(ImportItem item) {
 		item.setBook(toBook(BookListParser.parseLine(item.getLine(), item.getBook().getLanguage())));
-		markIfRepeated(item, bookRepository.findForShelf(null), List.of());
+		markIfRepeated(item, bookRepository.findAll(), List.of());
 	}
 
 	/**

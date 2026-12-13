@@ -15,14 +15,20 @@ public interface BookRepository extends JpaRepository<Book, Long> {
 
 	/**
 	 * Livros na ordem da estante: as séries entram na ordem alfabética pelo nome e seus volumes pelo número. O
-	 * "join fetch" traz as séries na mesma consulta. Sem status, traz todos os livros.
+	 * "join fetch" traz as séries na mesma consulta. Um filtro nulo não filtra nada.
 	 */
 	@Query("""
 			select b from Book b left join fetch b.series s
-			where :status is null or b.status = :status
+			where (:status is null or b.status = :status)
+			and (:language is null or b.language = :language)
+			and (:genre is null or b.genre = :genre)
+			and (:withoutGenre = false or b.genre is null)
 			order by coalesce(s.name, b.title), b.volumeNumber nulls last, b.title
 			""")
-	List<Book> findForShelf(ReadingStatus status);
+	List<Book> findForShelf(ReadingStatus status, Language language, String genre, boolean withoutGenre);
+
+	@Query("select distinct b.genre from Book b where b.genre is not null order by b.genre")
+	List<String> findGenres();
 
 	@Query("""
 			select b from Book b

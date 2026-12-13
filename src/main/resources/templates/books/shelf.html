@@ -2,12 +2,23 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
     <div th:fragment="shelf" id="shelf">
-        <input type="hidden" name="filter" th:value="${selectedStatus}">
+        <p th:if="${filter.refined and !shelf.isEmpty()}" class="mt-6 text-sm text-ink-muted"
+           th:with="count=${#aggregates.sum(shelf.![bookCount])}">
+            <span th:text="${count == 1} ? '1 livro encontrado' : |${count} livros encontrados|">3 livros encontrados</span> ·
+            <a th:replace="~{books/shelf :: clearFilters}"></a>
+        </p>
 
         <section th:if="${shelf.isEmpty()}" class="mt-8 rounded-lg border border-line bg-surface px-6 py-16 text-center">
             <h2 class="text-xl font-medium"
-                th:text="${selectedStatus == null} ? 'Sua estante está vazia' : |Nenhum livro em “${selectedStatus.label}”|">Nenhum livro</h2>
-            <a th:href="@{/books/new}" class="btn-primary mt-6">Adicionar livro</a>
+                th:text="${filter.refined ? 'Nenhum livro encontrado' : (filter.status == null ? 'Sua estante está vazia' : 'Nenhum livro')}
+                         + (${filter.status == null} ? '' : | em “${filter.status.label}”|)">Nenhum livro</h2>
+            <a th:unless="${filter.refined}" th:href="@{/books/new}" class="btn-primary mt-6">Adicionar livro</a>
+            <div th:if="${filter.refined}" class="mt-6 flex items-center justify-center gap-5 text-sm text-ink-muted">
+                <a th:unless="${filter.status == null}" class="btn-secondary"
+                   th:href="@{/books(q=${filter.q},language=${filter.language},genre=${filter.genre})}">Procurar em todos</a>
+                <a th:fragment="clearFilters" class="hover:text-ink hover:underline"
+                   th:href="${filter.status == null} ? @{/books} : @{/(status=${filter.status})}">Limpar filtros</a>
+            </div>
         </section>
 
         <section th:each="section : ${shelf}" class="mt-10">

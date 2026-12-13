@@ -9,6 +9,7 @@ Estante virtual e lista de desejos para uso pessoal, feita para substituir uma l
 ## O que faz
 
 - **Estante** separada por idioma, com abas por status: quero ler, lendo, lido e abandonado. O site abre na lista de desejos.
+- **Busca e filtros combinados** por texto, idioma, gênero e status, enquanto você digita e sem se importar com acentos.
 - **Cadastro com busca:** encontra o livro por título ou ISBN e preenche o formulário, que continua editável.
 - **Capa automática:** um livro com ISBN e sem capa recebe a imagem ao ser salvo.
 - **Importação do WhatsApp:** lê a lista colada, sugere edição e capa para cada livro e mostra uma prévia antes de salvar.
