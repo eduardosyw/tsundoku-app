@@ -58,7 +58,7 @@ class BookSearchControllerTest {
 
 		mockMvc.perform(get("/books/search").param("q", "duna"))
 				.andExpect(status().isOk())
-				.andExpect(content().string(containsString("O Google Books não respondeu")));
+				.andExpect(content().string(containsString("A busca não respondeu")));
 	}
 
 }

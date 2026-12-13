@@ -1,5 +1,5 @@
 <p th:if="${searchFailed}" class="mt-4 text-sm text-accent" xmlns:th="http://www.thymeleaf.org">
-    O Google Books não respondeu. Tente de novo em instantes ou preencha os campos à mão.</p>
+    A busca não respondeu. Tente de novo em instantes ou preencha os campos à mão.</p>
 <th:block th:unless="${searchFailed}" xmlns:th="http://www.thymeleaf.org">
     <p th:if="${results.isEmpty()}" class="mt-4 text-sm text-ink-muted">
         Nenhum livro encontrado. Se buscou pelo ISBN, tente pelo título.</p>

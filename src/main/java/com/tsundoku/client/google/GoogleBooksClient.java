@@ -3,6 +3,7 @@ package com.tsundoku.client.google;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -16,6 +17,7 @@ import com.tsundoku.dto.BookSearchResult;
 import com.tsundoku.model.Language;
 
 @Component
+@Order(1)
 public class GoogleBooksClient implements BookSearchClient {
 
 	private static final int MAX_RESULTS = 8;

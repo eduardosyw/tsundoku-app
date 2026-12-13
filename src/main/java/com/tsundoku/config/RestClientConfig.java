@@ -19,4 +19,9 @@ public class RestClientConfig {
 		return builder.build();
 	}
 
+	@Bean
+	RestClient openLibraryRestClient(RestClient.Builder builder) {
+		return builder.baseUrl("https://openlibrary.org").build();
+	}
+
 }
