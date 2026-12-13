@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${title} · Tsundoku|">Tsundoku</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Lora:wght@500;600&amp;display=swap">
+    <link rel="stylesheet" th:href="@{/css/theme.css}">
+
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"
+            integrity="sha384-t+qLIxS5zM/KF99/doWY+dxTsavdvgayaZt8A9ntLsUjEkiXzYl5M3Ij8zVFPL9j"
+            crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js"
+            integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg"
+            crossorigin="anonymous" defer></script>
+
+    <!-- Liga as variáveis do theme.css às classes do Tailwind (bg-paper, text-ink, border-line...) -->
+    <style type="text/tailwindcss">
+        @theme inline {
+            --color-paper: var(--paper);
+            --color-surface: var(--surface);
+            --color-line: var(--line);
+            --color-ink: var(--ink);
+            --color-ink-muted: var(--ink-muted);
+            --color-accent: var(--accent);
+            --color-accent-hover: var(--accent-hover);
+            --font-title: var(--title-font);
+            --font-body: var(--body-font);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <header class="border-b border-line bg-surface">
+        <div class="mx-auto flex max-w-6xl items-center px-6 py-5">
+            <a th:href="@{/}" class="font-title text-2xl font-semibold text-ink hover:text-accent">Tsundoku</a>
+        </div>
+    </header>
+
+    <main class="mx-auto max-w-6xl px-6 py-10">
+        <th:block th:replace="${content}"></th:block>
+    </main>
+</body>
+</html>

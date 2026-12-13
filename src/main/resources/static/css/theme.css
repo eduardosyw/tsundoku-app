@@ -1,0 +1,35 @@
+/*
+ * Paleta e fontes do Tsundoku.
+ * Altere os valores daqui para mudar o visual do site inteiro.
+ * O layout.html expõe cada variável como classe do Tailwind (ex.: --paper vira bg-paper).
+ */
+:root {
+    /* Superfícies */
+    --paper: #FAF6F0;
+    --surface: #FFFDF9;
+    --line: #E6DDD0;
+
+    /* Texto */
+    --ink: #2B211A;
+    --ink-muted: #6E5D52;
+
+    /* Destaque */
+    --accent: #9E472A;
+    --accent-hover: #7D361F;
+
+    /* Fontes */
+    --title-font: "Lora", Georgia, serif;
+    --body-font: "Inter", system-ui, sans-serif;
+}
+
+body {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--body-font);
+}
+
+h1,
+h2,
+h3 {
+    font-family: var(--title-font);
+}

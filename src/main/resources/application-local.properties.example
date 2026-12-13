@@ -1,0 +1,6 @@
+# Copie este arquivo para application-local.properties (mesma pasta) e preencha os valores.
+# A cópia está no .gitignore: nunca versione senhas reais.
+
+spring.datasource.url=jdbc:postgresql://localhost:5432/tsundoku
+spring.datasource.username=postgres
+spring.datasource.password=
