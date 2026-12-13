@@ -4,7 +4,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.tsundoku.dto.BookForm;
+import com.tsundoku.dto.FinishReadingForm;
 import com.tsundoku.model.Book;
+import com.tsundoku.model.ReadingStatus;
 import com.tsundoku.model.Series;
 import com.tsundoku.repository.BookRepository;
 import com.tsundoku.repository.SeriesRepository;
@@ -40,6 +42,20 @@ public class BookService {
 		copyToBook(form, book);
 		deleteIfEmpty(previousSeries);
 		return book;
+	}
+
+	/** Troca só o status. Data e nota já registradas continuam no livro. */
+	@Transactional
+	public void updateStatus(Long id, ReadingStatus status) {
+		findById(id).setStatus(status);
+	}
+
+	@Transactional
+	public void finish(Long id, FinishReadingForm form) {
+		Book book = findById(id);
+		book.setStatus(ReadingStatus.LIDO);
+		book.setFinishedOn(form.getFinishedOn());
+		book.setRating(form.getRating());
 	}
 
 	@Transactional

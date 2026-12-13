@@ -25,7 +25,7 @@ class ShelfEntryTest {
 	private List<BookCard> volumes(int count) {
 		return IntStream.rangeClosed(1, count)
 				.mapToObj(number -> new BookCard((long) number, "Volume " + number, null, null, Language.PT,
-						ReadingStatus.LIDO, null, BigDecimal.valueOf(number), "https://www.amazon.com.br/s?k=Duna"))
+						ReadingStatus.LIDO, null, null, BigDecimal.valueOf(number), "https://www.amazon.com.br/s?k=Duna"))
 				.toList();
 	}
 

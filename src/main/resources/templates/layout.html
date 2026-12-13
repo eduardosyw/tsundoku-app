@@ -43,6 +43,8 @@
                 background-color: color-mix(in srgb, var(--status) 12%, var(--surface));
                 border-color: color-mix(in srgb, var(--status) 35%, var(--surface));
             }
+            .status-select { @apply cursor-pointer pr-1 focus-visible:outline-2 focus-visible:outline-accent; }
+            .status-select option { @apply bg-surface text-ink; }
             .badge[data-status=QUERO_LER] { --status: var(--status-quero-ler); }
             .badge[data-status=LENDO] { --status: var(--status-lendo); }
             .badge[data-status=LIDO] { --status: var(--status-lido); }
@@ -73,7 +75,11 @@
     <header class="border-b border-line bg-surface">
         <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
             <a th:href="@{/}" class="font-title text-2xl font-semibold text-ink hover:text-accent">Tsundoku</a>
-            <a th:href="@{/books/new}" class="btn-primary">Adicionar livro</a>
+            <nav class="flex items-center gap-7 text-sm font-medium">
+                <a th:href="@{/}" class="text-ink-muted hover:text-ink">Estante</a>
+                <a th:href="@{/history}" class="text-ink-muted hover:text-ink">Histórico</a>
+                <a th:href="@{/books/new}" class="btn-primary">Adicionar livro</a>
+            </nav>
         </div>
     </header>
 

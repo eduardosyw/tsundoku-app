@@ -24,6 +24,13 @@ public interface BookRepository extends JpaRepository<Book, Long> {
 			""")
 	List<Book> findForShelf(ReadingStatus status);
 
+	@Query("""
+			select b from Book b
+			where b.status = LIDO
+			order by b.finishedOn desc nulls last, b.title
+			""")
+	List<Book> findFinished();
+
 	List<Book> findBySeriesIdAndLanguageOrderByVolumeNumber(Long seriesId, Language language);
 
 	Optional<Book> findBySeriesIdAndLanguageAndVolumeNumber(Long seriesId, Language language, BigDecimal volumeNumber);

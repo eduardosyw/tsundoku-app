@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Histórico', ~{::#content})}">
+<body>
+    <div id="content" class="mx-auto max-w-3xl">
+        <h1 class="text-3xl font-semibold">Histórico de leitura</h1>
+
+        <section th:if="${years.isEmpty()}" class="mt-8 rounded-lg border border-line bg-surface px-6 py-16 text-center">
+            <h2 class="text-xl font-medium">Nenhum livro lido ainda</h2>
+            <p class="mt-2 text-ink-muted">Marque um livro como “Lido” na estante e ele aparece aqui.</p>
+        </section>
+
+        <section th:each="group : ${years}" class="mt-10">
+            <h2 class="flex items-baseline gap-3 text-2xl font-medium">
+                <span th:text="${group.year} ?: 'Sem data'">2026</span>
+                <span class="font-body text-sm font-normal text-ink-muted"
+                      th:text="${group.books.size() == 1} ? '1 livro' : |${group.books.size()} livros|">3 livros</span>
+            </h2>
+            <ul class="mt-5 divide-y divide-line rounded-lg border border-line bg-surface">
+                <li th:each="book : ${group.books}" class="flex items-center gap-5 p-4">
+                    <div class="w-14 shrink-0 overflow-hidden rounded-sm" aria-hidden="true">
+                        <div th:replace="~{books/card :: cover(${book})}"></div>
+                    </div>
+                    <div class="min-w-0 grow">
+                        <h3 class="text-base leading-snug font-medium wrap-anywhere" th:text="${book.title}">Título</h3>
+                        <p th:if="${book.author}" class="mt-0.5 text-sm text-ink-muted" th:text="${book.author}">Autor</p>
+                        <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                            <span class="badge" th:text="${book.language}" th:title="${book.language.label}">PT</span>
+                            <span th:if="${book.rating}" class="badge" th:text="|Nota ${book.rating}|">Nota 5</span>
+                        </div>
+                    </div>
+                    <div class="shrink-0 text-right text-sm">
+                        <time th:if="${book.finishedOn}" th:datetime="${book.finishedOn}" class="block"
+                              th:text="${#temporals.format(book.finishedOn, 'dd/MM/yyyy')}">10/05/2026</time>
+                        <a th:href="@{/books/{id}/edit(id=${book.id})}" class="mt-1 inline-block text-ink-muted hover:text-ink hover:underline">Editar</a>
+                    </div>
+                </li>
+            </ul>
+        </section>
+    </div>
+</body>
+</html>

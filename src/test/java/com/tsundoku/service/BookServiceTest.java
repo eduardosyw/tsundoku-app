@@ -20,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.tsundoku.dto.BookForm;
+import com.tsundoku.dto.FinishReadingForm;
 import com.tsundoku.model.Book;
 import com.tsundoku.model.Language;
 import com.tsundoku.model.ReadingStatus;
@@ -143,6 +144,45 @@ class BookServiceTest {
 	}
 
 	@Test
+	void updateStatusKeepsDateAndRating() {
+		Book book = finishedBook();
+		when(bookRepository.findById(1L)).thenReturn(Optional.of(book));
+
+		service.updateStatus(1L, ReadingStatus.LENDO);
+
+		assertThat(book.getStatus()).isEqualTo(ReadingStatus.LENDO);
+		assertThat(book.getFinishedOn()).isEqualTo(LocalDate.of(2024, 5, 10));
+		assertThat(book.getRating()).isEqualTo(4);
+	}
+
+	@Test
+	void finishStoresDateAndRating() {
+		Book book = new Book();
+		when(bookRepository.findById(1L)).thenReturn(Optional.of(book));
+		FinishReadingForm form = new FinishReadingForm();
+		form.setFinishedOn(LocalDate.of(2026, 1, 2));
+		form.setRating(5);
+
+		service.finish(1L, form);
+
+		assertThat(book.getStatus()).isEqualTo(ReadingStatus.LIDO);
+		assertThat(book.getFinishedOn()).isEqualTo(LocalDate.of(2026, 1, 2));
+		assertThat(book.getRating()).isEqualTo(5);
+	}
+
+	@Test
+	void finishAcceptsNoDateAndNoRating() {
+		Book book = new Book();
+		when(bookRepository.findById(1L)).thenReturn(Optional.of(book));
+
+		service.finish(1L, new FinishReadingForm());
+
+		assertThat(book.getStatus()).isEqualTo(ReadingStatus.LIDO);
+		assertThat(book.getFinishedOn()).isNull();
+		assertThat(book.getRating()).isNull();
+	}
+
+	@Test
 	void updateAcceptsTheBooksOwnIsbn() {
 		Book book = new Book();
 		when(bookRepository.findById(1L)).thenReturn(Optional.of(book));
@@ -196,6 +236,14 @@ class BookServiceTest {
 
 		assertThatThrownBy(() -> service.delete(99L)).isInstanceOf(BookNotFoundException.class);
 		verify(bookRepository, never()).delete(any());
+	}
+
+	private Book finishedBook() {
+		Book book = new Book();
+		book.setStatus(ReadingStatus.LIDO);
+		book.setFinishedOn(LocalDate.of(2024, 5, 10));
+		book.setRating(4);
+		return book;
 	}
 
 	private void returnSavedBook() {

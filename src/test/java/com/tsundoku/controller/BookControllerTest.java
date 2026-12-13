@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.assertArg;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -16,6 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -26,6 +28,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.tsundoku.dto.BookCard;
 import com.tsundoku.dto.BookForm;
+import com.tsundoku.dto.FinishReadingForm;
 import com.tsundoku.dto.ShelfEntry;
 import com.tsundoku.dto.ShelfSection;
 import com.tsundoku.model.Language;
@@ -169,8 +172,65 @@ class BookControllerTest {
 				.andExpect(content().string(containsString("Não encontrado")));
 	}
 
+	@Test
+	void updateStatusReturnsOnlyTheShelfWithTheSameFilterAndOpenSeries() throws Exception {
+		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", List.of(card(null)));
+		when(shelfService.findSections(ReadingStatus.QUERO_LER)).thenReturn(shelf(series));
+
+		mockMvc.perform(post("/books/7/status").param("status", "LENDO").param("filter", "QUERO_LER")
+				.param("openSeries", "3-PT"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(allOf(containsString("id=\"shelf\""), containsString("open=\"open\""),
+						not(containsString("<html")), not(containsString("showModal")))));
+
+		verify(bookService).updateStatus(7L, ReadingStatus.LENDO);
+	}
+
+	@Test
+	void markingAsFinishedOffersDateAndRatingAlreadyFilled() throws Exception {
+		BookForm book = new BookForm();
+		book.setTitle("Dom Casmurro");
+		book.setFinishedOn(LocalDate.of(2024, 5, 10));
+		book.setRating(4);
+		when(bookService.findForm(7L)).thenReturn(book);
+
+		mockMvc.perform(post("/books/7/status").param("status", "LIDO").param("filter", ""))
+				.andExpect(status().isOk())
+				.andExpect(content().string(allOf(containsString("showModal"), containsString("Dom Casmurro"),
+						containsString("hx-post=\"/books/7/finish\""), containsString("value=\"2024-05-10\""),
+						containsString("<option value=\"4\" selected"))));
+
+		verify(bookService).updateStatus(7L, ReadingStatus.LIDO);
+	}
+
+	@Test
+	void finishAcceptsBlankDateAndRating() throws Exception {
+		mockMvc.perform(post("/books/7/finish").param("finishedOn", "").param("rating", ""))
+				.andExpect(status().isOk())
+				.andExpect(content().string(not(containsString("showModal"))));
+
+		verify(bookService).finish(eq(7L), assertArg(form -> {
+			assertThat(form.getFinishedOn()).isNull();
+			assertThat(form.getRating()).isNull();
+		}));
+	}
+
+	@Test
+	void finishKeepsDialogOpenWhenDateIsInTheFuture() throws Exception {
+		BookForm book = new BookForm();
+		book.setTitle("Dom Casmurro");
+		when(bookService.findForm(7L)).thenReturn(book);
+
+		mockMvc.perform(post("/books/7/finish").param("finishedOn", "2999-01-01"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(allOf(containsString("showModal"),
+						containsString("A data não pode estar no futuro"))));
+
+		verify(bookService, never()).finish(any(), any(FinishReadingForm.class));
+	}
+
 	private BookCard card(String coverUrl) {
-		return new BookCard(7L, "Dom Casmurro", "Machado de Assis", coverUrl, Language.PT, ReadingStatus.QUERO_LER, null, null,
+		return new BookCard(7L, "Dom Casmurro", "Machado de Assis", coverUrl, Language.PT, ReadingStatus.QUERO_LER, null, null, null,
 				"https://www.amazon.com.br/s?k=Dom+Casmurro");
 	}
 

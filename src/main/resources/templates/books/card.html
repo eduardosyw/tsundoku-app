@@ -12,7 +12,11 @@
 
             <div class="mt-3 flex flex-wrap items-center gap-1.5">
                 <span class="badge" th:text="${book.language}" th:title="${book.language.label}">PT</span>
-                <span class="badge" th:data-status="${book.status}" th:text="${book.status.label}">Quero ler</span>
+                <select name="status" th:id="|status-${book.id}|" th:aria-label="|Status de ${book.title}|" class="badge status-select"
+                        th:data-status="${book.status}" th:attr="hx-post=@{/books/{id}/status(id=${book.id})}" autocomplete="off">
+                    <option th:each="item : ${statuses}" th:value="${item}" th:text="${item.label}"
+                            th:selected="${item == book.status}">Quero ler</option>
+                </select>
                 <span th:if="${book.rating}" class="badge" th:text="|Nota ${book.rating}|">Nota 5</span>
             </div>
 
@@ -30,8 +34,10 @@
     </article>
 
     <!-- Série: fechada, ocupa o lugar de um livro; aberta, usa a linha inteira e mostra os volumes -->
-    <details th:fragment="series(entry, language)" th:with="first=${entry.firstBook()}, count=${entry.books.size()}"
+    <details th:fragment="series(entry, language)" th:with="first=${entry.firstBook()}, count=${entry.books.size()}, key=|${entry.seriesId}-${language}|"
+             th:open="${openSeries.contains(key)}"
              class="group overflow-hidden rounded-lg border border-line bg-surface open:col-span-full">
+        <input type="hidden" name="openSeries" th:value="${key}">
         <summary class="block cursor-pointer list-none">
             <!-- Capas em cascata, com o primeiro volume na frente. O nome da série vem logo abaixo, por isso o aria-hidden -->
             <div class="bg-paper p-3 group-open:hidden" aria-hidden="true">

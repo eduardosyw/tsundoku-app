@@ -1,6 +1,7 @@
 package com.tsundoku.controller;
 
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.tsundoku.dto.BookForm;
+import com.tsundoku.dto.FinishReadingForm;
 import com.tsundoku.model.ReadingStatus;
 import com.tsundoku.service.BookService;
 import com.tsundoku.service.FieldConflictException;
@@ -25,6 +27,9 @@ import jakarta.validation.Valid;
 public class BookController {
 
 	private static final String FORM_VIEW = "books/form";
+
+	/** Estante e janela de conclusão, sem o resto da página: é o que o HTMX troca na tela. */
+	private static final String SHELF_UPDATE_VIEW = "books/shelf-update";
 
 	private final BookService bookService;
 
@@ -46,8 +51,7 @@ public class BookController {
 
 	@GetMapping("/")
 	public String list(@RequestParam(name = "status", required = false) ReadingStatus status, Model model) {
-		model.addAttribute("shelf", shelfService.findSections(status));
-		model.addAttribute("selectedStatus", status);
+		addShelf(model, status, Set.of());
 		return "books/list";
 	}
 
@@ -99,11 +103,56 @@ public class BookController {
 		return "redirect:/";
 	}
 
+	/**
+	 * Troca rápida de status na estante.
+	 * @param filter aba selecionada, para a estante voltar com o mesmo filtro
+	 * @param openSeries séries que estavam abertas na tela, para continuarem abertas
+	 */
+	@PostMapping("/books/{id}/status")
+	public String updateStatus(@PathVariable("id") Long id, @RequestParam("status") ReadingStatus status,
+			@RequestParam(name = "filter", required = false) ReadingStatus filter,
+			@RequestParam(name = "openSeries", defaultValue = "") Set<String> openSeries, Model model) {
+		bookService.updateStatus(id, status);
+		if (status == ReadingStatus.LIDO) {
+			BookForm book = bookService.findForm(id);
+			model.addAttribute("finishForm", FinishReadingForm.from(book));
+			addFinishedBook(model, id, book);
+		}
+		addShelf(model, filter, openSeries);
+		return SHELF_UPDATE_VIEW;
+	}
+
+	@PostMapping("/books/{id}/finish")
+	public String finish(@PathVariable("id") Long id, @Valid @ModelAttribute("finishForm") FinishReadingForm form,
+			BindingResult result, @RequestParam(name = "filter", required = false) ReadingStatus filter,
+			@RequestParam(name = "openSeries", defaultValue = "") Set<String> openSeries, Model model) {
+		if (result.hasErrors()) {
+			addFinishedBook(model, id, bookService.findForm(id));
+		}
+		else {
+			bookService.finish(id, form);
+		}
+		addShelf(model, filter, openSeries);
+		return SHELF_UPDATE_VIEW;
+	}
+
 	@PostMapping("/books/{id}/delete")
 	public String delete(@PathVariable("id") Long id, RedirectAttributes redirect) {
 		bookService.delete(id);
 		redirect.addFlashAttribute("message", "Livro excluído.");
 		return "redirect:/";
+	}
+
+	private void addShelf(Model model, ReadingStatus status, Set<String> openSeries) {
+		model.addAttribute("shelf", shelfService.findSections(status));
+		model.addAttribute("selectedStatus", status);
+		model.addAttribute("openSeries", openSeries);
+	}
+
+	/** Com estes atributos no modelo, a janela de conclusão aparece aberta para o livro. */
+	private void addFinishedBook(Model model, Long id, BookForm book) {
+		model.addAttribute("finishedBookId", id);
+		model.addAttribute("finishedBookTitle", book.getTitle());
 	}
 
 }

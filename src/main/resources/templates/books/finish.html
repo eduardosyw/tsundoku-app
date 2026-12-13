@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <!--
+        Janela oferecida ao marcar um livro como lido. Sem finishedBookId, fica vazia e fechada.
+        O hx-swap-oob faz o HTMX trocá-la pelo id, junto com a estante, na mesma resposta.
+    -->
+    <th:block th:fragment="finishDialog">
+        <dialog th:if="${finishedBookId == null}" id="finish-dialog" hx-swap-oob="true"></dialog>
+
+        <dialog th:unless="${finishedBookId == null}" id="finish-dialog" hx-swap-oob="true" hx-on::load="this.showModal()"
+                aria-labelledby="finish-title"
+                class="m-auto w-full max-w-md rounded-lg border border-line bg-surface p-6 text-ink shadow-xl backdrop:bg-ink/40">
+            <h2 id="finish-title" class="text-xl font-semibold">Marcado como lido</h2>
+            <p class="mt-1 text-sm text-ink-muted">Se quiser, registre quando terminou
+                “<span th:text="${finishedBookTitle}">Título</span>” e a sua nota.</p>
+
+            <form th:attr="hx-post=@{/books/{id}/finish(id=${finishedBookId})}" th:object="${finishForm}"
+                  novalidate autocomplete="off" class="mt-5">
+                <div class="grid grid-cols-2 items-start gap-4">
+                    <div th:replace="~{fragments/fields :: inputField(path='finishedOn', label='Data', type='date')}"></div>
+                    <div th:replace="~{fragments/fields :: ratingField(path='rating')}"></div>
+                </div>
+                <div class="mt-6 flex items-center justify-end gap-5">
+                    <button type="button" onclick="this.closest('dialog').close()"
+                            class="cursor-pointer text-sm text-ink-muted hover:text-ink hover:underline">Agora não</button>
+                    <button type="submit" class="btn-primary">Salvar</button>
+                </div>
+            </form>
+        </dialog>
+    </th:block>
+</body>
+</html>
