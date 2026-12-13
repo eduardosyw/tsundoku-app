@@ -64,7 +64,7 @@ public class SeriesController {
 			return FORM_VIEW;
 		}
 		redirect.addFlashAttribute("message", "Série adicionada.");
-		return "redirect:/";
+		return "redirect:/books";
 	}
 
 	/** Os dados já digitados voltam no próprio formulário; nada é salvo aqui. */

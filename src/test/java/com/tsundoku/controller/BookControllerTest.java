@@ -62,7 +62,7 @@ class BookControllerTest {
 
 	@Test
 	void listShowsBooksWithAmazonLinkAndCover() throws Exception {
-		when(shelfService.findSections(null)).thenReturn(shelf(ShelfEntry.ofBook(card("https://capas.example/1.jpg"))));
+		when(shelfService.findSections(ReadingStatus.QUERO_LER)).thenReturn(shelf(ShelfEntry.ofBook(card("https://capas.example/1.jpg"))));
 
 		mockMvc.perform(get("/"))
 				.andExpect(status().isOk())
@@ -75,7 +75,7 @@ class BookControllerTest {
 	@Test
 	void listShowsSeriesAsOneExpandableItem() throws Exception {
 		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", List.of(card(null), card(null)));
-		when(shelfService.findSections(null)).thenReturn(shelf(series));
+		when(shelfService.findSections(ReadingStatus.QUERO_LER)).thenReturn(shelf(series));
 
 		mockMvc.perform(get("/"))
 				.andExpect(content().string(allOf(containsString("<details"), containsString("Trilogia do Realismo"),
@@ -86,7 +86,7 @@ class BookControllerTest {
 
 	@Test
 	void listOmitsImageWhenBookHasNoCover() throws Exception {
-		when(shelfService.findSections(null)).thenReturn(shelf(ShelfEntry.ofBook(card(null))));
+		when(shelfService.findSections(ReadingStatus.QUERO_LER)).thenReturn(shelf(ShelfEntry.ofBook(card(null))));
 
 		mockMvc.perform(get("/")).andExpect(content().string(not(containsString("<img"))));
 	}
@@ -106,16 +106,40 @@ class BookControllerTest {
 	}
 
 	@Test
-	void listShowsEmptyState() throws Exception {
-		when(shelfService.findSections(null)).thenReturn(List.of());
+	void homeOpensOnTheWishlistAndAllBooksIsTheLastTab() throws Exception {
+		String html = mockMvc.perform(get("/")).andReturn().getResponse().getContentAsString();
 
-		mockMvc.perform(get("/")).andExpect(content().string(containsString("Sua estante está vazia")));
+		assertThat(html).contains("Nenhum livro em “Quero ler”").containsOnlyOnce("aria-current=\"page\"")
+				.containsSubsequence("aria-current=\"page\">Quero ler<", ">Lendo<", ">Lido<", ">Abandonado<", ">Todos<");
+	}
+
+	@Test
+	void listAllShowsBooksOfEveryStatus() throws Exception {
+		when(shelfService.findSections(null)).thenReturn(shelf(ShelfEntry.ofBook(card(null))));
+
+		mockMvc.perform(get("/books"))
+				.andExpect(content().string(allOf(containsString("Dom Casmurro"),
+						containsString("aria-current=\"page\">Todos<"))));
+	}
+
+	@Test
+	void listAllShowsEmptyState() throws Exception {
+		mockMvc.perform(get("/books")).andExpect(content().string(containsString("Sua estante está vazia")));
+	}
+
+	@Test
+	void deleteGoesBackToTheSameTab() throws Exception {
+		mockMvc.perform(post("/books/7/delete").param("filter", "LIDO")).andExpect(redirectedUrl("/?status=LIDO"));
+		mockMvc.perform(post("/books/8/delete").param("filter", "")).andExpect(redirectedUrl("/books"));
+
+		verify(bookService).delete(7L);
+		verify(bookService).delete(8L);
 	}
 
 	@Test
 	void createSavesAndRedirects() throws Exception {
 		mockMvc.perform(post("/books").param("title", "Dom Casmurro").param("language", "PT").param("status", "LIDO"))
-				.andExpect(redirectedUrl("/"));
+				.andExpect(redirectedUrl("/?status=LIDO"));
 
 		InOrder order = inOrder(bookSearchService, bookService);
 		order.verify(bookSearchService).fillMissingCovers(any());
@@ -166,7 +190,8 @@ class BookControllerTest {
 
 	@Test
 	void updateSavesAndRedirects() throws Exception {
-		mockMvc.perform(post("/books/1").param("title", "Dom Casmurro")).andExpect(redirectedUrl("/"));
+		mockMvc.perform(post("/books/1").param("title", "Dom Casmurro"))
+				.andExpect(redirectedUrl("/?status=QUERO_LER"));
 
 		verify(bookService).update(eq(1L), any());
 	}

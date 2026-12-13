@@ -54,9 +54,16 @@ public class BookController {
 		return seriesService.findNames();
 	}
 
+	/** O site abre na lista de desejos. As outras abas usam o mesmo endereço com ?status=. */
 	@GetMapping("/")
-	public String list(@RequestParam(name = "status", required = false) ReadingStatus status, Model model) {
+	public String list(@RequestParam(name = "status", defaultValue = "QUERO_LER") ReadingStatus status, Model model) {
 		addShelf(model, status, Set.of());
+		return "books/list";
+	}
+
+	@GetMapping("/books")
+	public String listAll(Model model) {
+		addShelf(model, null, Set.of());
 		return "books/list";
 	}
 
@@ -81,7 +88,7 @@ public class BookController {
 			return FORM_VIEW;
 		}
 		redirect.addFlashAttribute("message", "Livro adicionado.");
-		return "redirect:/";
+		return redirectToShelf(form.getStatus(), redirect);
 	}
 
 	@GetMapping("/books/{id}/edit")
@@ -107,7 +114,7 @@ public class BookController {
 			return FORM_VIEW;
 		}
 		redirect.addFlashAttribute("message", "Alterações salvas.");
-		return "redirect:/";
+		return redirectToShelf(form.getStatus(), redirect);
 	}
 
 	/**
@@ -144,9 +151,19 @@ public class BookController {
 	}
 
 	@PostMapping("/books/{id}/delete")
-	public String delete(@PathVariable("id") Long id, RedirectAttributes redirect) {
+	public String delete(@PathVariable("id") Long id,
+			@RequestParam(name = "filter", required = false) ReadingStatus filter, RedirectAttributes redirect) {
 		bookService.delete(id);
 		redirect.addFlashAttribute("message", "Livro excluído.");
+		return redirectToShelf(filter, redirect);
+	}
+
+	/** Volta para a aba em que o livro está, para ele não sumir da tela depois de salvo. Sem status, vai para "Todos". */
+	private String redirectToShelf(ReadingStatus status, RedirectAttributes redirect) {
+		if (status == null) {
+			return "redirect:/books";
+		}
+		redirect.addAttribute("status", status);
 		return "redirect:/";
 	}
 

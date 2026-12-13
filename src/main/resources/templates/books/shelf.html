@@ -5,13 +5,9 @@
         <input type="hidden" name="filter" th:value="${selectedStatus}">
 
         <section th:if="${shelf.isEmpty()}" class="mt-8 rounded-lg border border-line bg-surface px-6 py-16 text-center">
-            <th:block th:if="${selectedStatus == null}">
-                <h2 class="text-xl font-medium">Sua estante está vazia</h2>
-                <p class="mt-2 text-ink-muted">Adicione o primeiro livro para começar.</p>
-                <a th:href="@{/books/new}" class="btn-primary mt-6">Adicionar livro</a>
-            </th:block>
-            <h2 th:unless="${selectedStatus == null}" class="text-xl font-medium"
-                th:text="|Nenhum livro em “${selectedStatus.label}”|">Nenhum livro</h2>
+            <h2 class="text-xl font-medium"
+                th:text="${selectedStatus == null} ? 'Sua estante está vazia' : |Nenhum livro em “${selectedStatus.label}”|">Nenhum livro</h2>
+            <a th:href="@{/books/new}" class="btn-primary mt-6">Adicionar livro</a>
         </section>
 
         <section th:each="section : ${shelf}" class="mt-10">

@@ -8,9 +8,9 @@
            class="mt-6 rounded-md border border-line bg-surface px-4 py-3 text-sm">Mensagem</p>
 
         <nav aria-label="Filtrar por status" class="mt-6 flex flex-wrap gap-6 border-b border-line text-sm font-medium">
-            <a th:href="@{/}" class="tab" th:attr="aria-current=${selectedStatus == null ? 'page' : null}">Todos</a>
             <a th:each="item : ${statuses}" th:href="@{/(status=${item})}" class="tab"
                th:attr="aria-current=${item == selectedStatus ? 'page' : null}" th:text="${item.label}">Quero ler</a>
+            <a th:href="@{/books}" class="tab" th:attr="aria-current=${selectedStatus == null ? 'page' : null}">Todos</a>
         </nav>
 
         <!-- O que está aqui dentro troca a estante pela resposta, informando a aba atual e as séries abertas -->

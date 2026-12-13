@@ -46,7 +46,7 @@ class SeriesControllerTest {
 	void createSavesAndRedirects() throws Exception {
 		mockMvc.perform(post("/series").param("name", "Duna").param("language", "PT")
 				.param("volumes[0].title", "Duna").param("volumes[0].volumeNumber", "1"))
-				.andExpect(redirectedUrl("/"));
+				.andExpect(redirectedUrl("/books"));
 
 		verify(bookSearchService).fillMissingCovers(any());
 		verify(seriesService).create(any());
