@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Estante', ~{::#content})}">
+<body>
+    <div id="content">
+        <h1 class="text-3xl font-semibold">Minha estante</h1>
+
+        <p th:if="${message}" th:text="${message}" role="status"
+           class="mt-6 rounded-md border border-line bg-surface px-4 py-3 text-sm">Mensagem</p>
+
+        <section th:if="${books.isEmpty()}" class="mt-8 rounded-lg border border-line bg-surface px-6 py-16 text-center">
+            <h2 class="text-xl font-medium">Sua estante está vazia</h2>
+            <p class="mt-2 text-ink-muted">Adicione o primeiro livro para começar.</p>
+            <a th:href="@{/books/new}" class="btn-primary mt-6">Adicionar livro</a>
+        </section>
+
+        <div th:unless="${books.isEmpty()}" class="mt-8 overflow-x-auto rounded-lg border border-line bg-surface">
+            <table class="w-full text-left text-sm">
+                <thead class="border-b border-line text-ink-muted">
+                    <tr>
+                        <th class="px-5 py-3 font-medium">Livro</th>
+                        <th class="px-5 py-3 font-medium">Idioma</th>
+                        <th class="px-5 py-3 font-medium">Status</th>
+                        <th class="px-5 py-3 font-medium">Nota</th>
+                        <th class="px-5 py-3"><span class="sr-only">Ações</span></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-line">
+                    <tr th:each="book : ${books}">
+                        <td class="px-5 py-4">
+                            <span class="block font-title text-base font-medium" th:text="${book.title}">Título</span>
+                            <span class="text-ink-muted" th:if="${book.author}" th:text="${book.author}">Autor</span>
+                        </td>
+                        <td class="px-5 py-4"><span class="badge" th:text="${book.language}" th:title="${book.language.label}">PT</span></td>
+                        <td class="px-5 py-4"><span class="badge whitespace-nowrap" th:text="${book.status.label}">Quero ler</span></td>
+                        <td class="px-5 py-4 whitespace-nowrap" th:text="${book.rating} ? |${book.rating} de 5| : '–'">–</td>
+                        <td class="px-5 py-4">
+                            <div class="flex items-center justify-end gap-4">
+                                <a th:href="@{/books/{id}/edit(id=${book.id})}" class="text-accent hover:text-accent-hover hover:underline">Editar</a>
+                                <form th:action="@{/books/{id}/delete(id=${book.id})}" method="post" th:data-title="${book.title}"
+                                      onsubmit="return confirm('Excluir “' + this.dataset.title + '”? Essa ação não pode ser desfeita.')">
+                                    <button type="submit" class="cursor-pointer text-ink-muted hover:text-ink hover:underline">Excluir</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

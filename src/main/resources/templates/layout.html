@@ -17,7 +17,7 @@
             integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg"
             crossorigin="anonymous" defer></script>
 
-    <!-- Liga as variáveis do theme.css às classes do Tailwind (bg-paper, text-ink, border-line...) -->
+    <!-- Liga as variáveis do theme.css às classes do Tailwind (bg-paper, text-ink...) e define os componentes repetidos -->
     <style type="text/tailwindcss">
         @theme inline {
             --color-paper: var(--paper);
@@ -30,12 +30,22 @@
             --font-title: var(--title-font);
             --font-body: var(--body-font);
         }
+
+        @layer components {
+            .btn-primary { @apply inline-block cursor-pointer rounded-md bg-accent px-4 py-2 text-sm font-medium text-surface hover:bg-accent-hover; }
+            .badge { @apply inline-block rounded-full border border-line bg-paper px-2.5 py-0.5 text-xs font-medium text-ink-muted; }
+            .field-label { @apply mb-1.5 block text-sm font-medium; }
+            .field-hint { @apply font-normal text-ink-muted; }
+            .field-input { @apply block h-10 w-full rounded-md border border-line bg-paper px-3 text-sm focus:border-accent focus:outline-2 focus:outline-accent/30; }
+            .field-error { @apply mt-1.5 text-sm text-accent; }
+        }
     </style>
 </head>
 <body class="min-h-screen">
     <header class="border-b border-line bg-surface">
-        <div class="mx-auto flex max-w-6xl items-center px-6 py-5">
+        <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
             <a th:href="@{/}" class="font-title text-2xl font-semibold text-ink hover:text-accent">Tsundoku</a>
+            <a th:href="@{/books/new}" class="btn-primary">Adicionar livro</a>
         </div>
     </header>
 
