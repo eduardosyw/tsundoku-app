@@ -3,14 +3,12 @@ package com.tsundoku.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -19,46 +17,27 @@ import org.mockito.AdditionalAnswers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Sort;
+import org.springframework.test.util.ReflectionTestUtils;
 
-import com.tsundoku.dto.BookCard;
 import com.tsundoku.dto.BookForm;
 import com.tsundoku.model.Book;
 import com.tsundoku.model.Language;
 import com.tsundoku.model.ReadingStatus;
+import com.tsundoku.model.Series;
 import com.tsundoku.repository.BookRepository;
+import com.tsundoku.repository.SeriesRepository;
 
 @ExtendWith(MockitoExtension.class)
 class BookServiceTest {
 
 	@Mock
-	private BookRepository repository;
+	private BookRepository bookRepository;
+
+	@Mock
+	private SeriesRepository seriesRepository;
 
 	@InjectMocks
 	private BookService service;
-
-	@Test
-	void findShelfGroupsBooksByLanguageWithPortugueseFirst() {
-		when(repository.findAll(any(Sort.class))).thenReturn(
-				List.of(book("Dune", Language.EN), book("Emma", Language.EN), book("Iracema", Language.PT)));
-
-		Map<Language, List<BookCard>> shelf = service.findShelf(null);
-
-		assertThat(shelf.keySet()).containsExactly(Language.PT, Language.EN);
-		assertThat(shelf.get(Language.PT)).extracting(BookCard::title).containsExactly("Iracema");
-		assertThat(shelf.get(Language.EN)).extracting(BookCard::title).containsExactly("Dune", "Emma");
-	}
-
-	@Test
-	void findShelfFiltersByStatusAndOmitsLanguagesWithoutBooks() {
-		when(repository.findByStatus(eq(ReadingStatus.LENDO), any(Sort.class)))
-				.thenReturn(List.of(book("Dune", Language.EN)));
-
-		Map<Language, List<BookCard>> shelf = service.findShelf(ReadingStatus.LENDO);
-
-		assertThat(shelf).containsOnlyKeys(Language.EN);
-		verify(repository, never()).findAll(any(Sort.class));
-	}
 
 	@Test
 	void createRemovesHyphensAndSpacesFromIsbn() {
@@ -85,16 +64,16 @@ class BookServiceTest {
 		Book book = service.create(form(" "));
 
 		assertThat(book.getIsbn()).isNull();
-		verify(repository, never()).existsByIsbn(any());
+		verify(bookRepository, never()).findByIsbn(any());
 	}
 
 	@Test
 	void createRejectsDuplicateIsbn() {
-		when(repository.existsByIsbn("9788535914849")).thenReturn(true);
+		when(bookRepository.findByIsbn("9788535914849")).thenReturn(Optional.of(new Book()));
 
 		assertThatThrownBy(() -> service.create(form("978-85-359-1484-9")))
-				.isInstanceOf(DuplicateIsbnException.class);
-		verify(repository, never()).save(any());
+				.isInstanceOfSatisfying(FieldConflictException.class, ex -> assertThat(ex.getField()).isEqualTo("isbn"));
+		verify(bookRepository, never()).save(any());
 	}
 
 	@Test
@@ -111,8 +90,46 @@ class BookServiceTest {
 	}
 
 	@Test
+	void createUsesExistingSeries() {
+		returnSavedBook();
+		Series series = series(1L, "Duna");
+		when(seriesRepository.findByNameIgnoreCase("duna")).thenReturn(Optional.of(series));
+
+		Book book = service.create(volumeForm("duna", "2"));
+
+		assertThat(book.getSeries()).isSameAs(series);
+		assertThat(book.getVolumeNumber()).isEqualByComparingTo("2");
+		verify(seriesRepository, never()).save(any());
+	}
+
+	@Test
+	void createAddsSeriesThatDoesNotExistYet() {
+		returnSavedBook();
+		when(seriesRepository.findByNameIgnoreCase("Duna")).thenReturn(Optional.empty());
+		when(seriesRepository.save(any(Series.class))).then(AdditionalAnswers.returnsFirstArg());
+
+		Book book = service.create(volumeForm("Duna", "1"));
+
+		assertThat(book.getSeries().getName()).isEqualTo("Duna");
+	}
+
+	@Test
+	void createRejectsVolumeNumberAlreadyUsedInSeries() {
+		Book firstVolume = new Book();
+		firstVolume.setTitle("Duna");
+		when(seriesRepository.findByNameIgnoreCase("Duna")).thenReturn(Optional.of(series(1L, "Duna")));
+		when(bookRepository.findBySeriesIdAndLanguageAndVolumeNumber(1L, Language.PT, new BigDecimal("1")))
+				.thenReturn(Optional.of(firstVolume));
+
+		assertThatThrownBy(() -> service.create(volumeForm("Duna", "1")))
+				.isInstanceOfSatisfying(FieldConflictException.class,
+						ex -> assertThat(ex.getField()).isEqualTo("volumeNumber"))
+				.hasMessageContaining("“Duna”");
+	}
+
+	@Test
 	void updateKeepsDateAndRatingWhenBookLeavesFinishedStatus() {
-		when(repository.findById(1L)).thenReturn(Optional.of(new Book()));
+		when(bookRepository.findById(1L)).thenReturn(Optional.of(new Book()));
 		BookForm form = form(null);
 		form.setStatus(ReadingStatus.LENDO);
 		form.setFinishedOn(LocalDate.of(2024, 5, 10));
@@ -126,34 +143,63 @@ class BookServiceTest {
 	}
 
 	@Test
+	void updateAcceptsTheBooksOwnIsbn() {
+		Book book = new Book();
+		when(bookRepository.findById(1L)).thenReturn(Optional.of(book));
+		when(bookRepository.findByIsbn("9788535914849")).thenReturn(Optional.of(book));
+
+		assertThat(service.update(1L, form("9788535914849")).getIsbn()).isEqualTo("9788535914849");
+	}
+
+	@Test
 	void updateRejectsIsbnOfAnotherBook() {
 		Book book = new Book();
 		book.setTitle("Título original");
-		when(repository.findById(1L)).thenReturn(Optional.of(book));
-		when(repository.existsByIsbnAndIdNot("9788535914849", 1L)).thenReturn(true);
+		when(bookRepository.findById(1L)).thenReturn(Optional.of(book));
+		when(bookRepository.findByIsbn("9788535914849")).thenReturn(Optional.of(new Book()));
 
-		assertThatThrownBy(() -> service.update(1L, form("9788535914849")))
-				.isInstanceOf(DuplicateIsbnException.class);
+		assertThatThrownBy(() -> service.update(1L, form("9788535914849"))).isInstanceOf(FieldConflictException.class);
 		assertThat(book.getTitle()).isEqualTo("Título original");
 	}
 
 	@Test
+	void updateRemovesBookFromSeriesAndDeletesSeriesLeftEmpty() {
+		Series series = series(1L, "Duna");
+		Book book = new Book();
+		book.setSeries(series, BigDecimal.ONE);
+		when(bookRepository.findById(1L)).thenReturn(Optional.of(book));
+		when(bookRepository.existsBySeriesId(1L)).thenReturn(false);
+
+		service.update(1L, volumeForm(null, "1"));
+
+		assertThat(book.getSeries()).isNull();
+		assertThat(book.getVolumeNumber()).isNull();
+		verify(seriesRepository).delete(series);
+	}
+
+	@Test
+	void deleteKeepsSeriesThatStillHasBooks() {
+		Book book = new Book();
+		book.setSeries(series(1L, "Duna"), BigDecimal.ONE);
+		when(bookRepository.findById(1L)).thenReturn(Optional.of(book));
+		when(bookRepository.existsBySeriesId(1L)).thenReturn(true);
+
+		service.delete(1L);
+
+		verify(bookRepository).delete(book);
+		verify(seriesRepository, never()).delete(any());
+	}
+
+	@Test
 	void deleteFailsWhenBookDoesNotExist() {
-		when(repository.findById(99L)).thenReturn(Optional.empty());
+		when(bookRepository.findById(99L)).thenReturn(Optional.empty());
 
 		assertThatThrownBy(() -> service.delete(99L)).isInstanceOf(BookNotFoundException.class);
-		verify(repository, never()).delete(any());
+		verify(bookRepository, never()).delete(any());
 	}
 
 	private void returnSavedBook() {
-		when(repository.save(any(Book.class))).then(AdditionalAnswers.returnsFirstArg());
-	}
-
-	private Book book(String title, Language language) {
-		Book book = new Book();
-		book.setTitle(title);
-		book.setLanguage(language);
-		return book;
+		when(bookRepository.save(any(Book.class))).then(AdditionalAnswers.returnsFirstArg());
 	}
 
 	private BookForm form(String isbn) {
@@ -161,6 +207,19 @@ class BookServiceTest {
 		form.setTitle("1984");
 		form.setIsbn(isbn);
 		return form;
+	}
+
+	private BookForm volumeForm(String seriesName, String volumeNumber) {
+		BookForm form = form(null);
+		form.setSeriesName(seriesName);
+		form.setVolumeNumber(new BigDecimal(volumeNumber));
+		return form;
+	}
+
+	private Series series(Long id, String name) {
+		Series series = new Series(name);
+		ReflectionTestUtils.setField(series, "id", id);
+		return series;
 	}
 
 }

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <!--
+        Campos de formulário com rótulo e mensagem de erro. Usar dentro de um th:object.
+        O nome não pode ser igual ao de uma tag: "select" traria também todo <select> deste arquivo.
+        Obrigatórios: path e label. Opcionais: type, required, autofocus, placeholder, step, list.
+    -->
+    <div th:fragment="inputField" th:with="id=${#strings.replace(#strings.replace(path, '[', ''), ']', '')}">
+        <label th:for="${id}" class="field-label"><th:block th:text="${label}">Rótulo</th:block>
+            <span th:unless="${required}" class="field-hint">(opcional)</span></label>
+        <input th:type="${type} ?: 'text'" th:field="*{__${path}__}" th:autofocus="${autofocus}" th:placeholder="${placeholder}"
+               th:step="${step}" th:list="${list}" class="field-input">
+        <p th:if="${#fields.hasErrors('__${path}__')}" th:errors="*{__${path}__}" class="field-error"></p>
+    </div>
+
+    <!-- Lista de opções de um enum com label (idioma, status) -->
+    <div th:fragment="selectField" th:with="id=${#strings.replace(#strings.replace(path, '[', ''), ']', '')}">
+        <label th:for="${id}" class="field-label" th:text="${label}">Rótulo</label>
+        <select th:field="*{__${path}__}" class="field-input">
+            <option th:each="option : ${options}" th:value="${option}" th:text="${option.label}"></option>
+        </select>
+        <p th:if="${#fields.hasErrors('__${path}__')}" th:errors="*{__${path}__}" class="field-error"></p>
+    </div>
+
+    <div th:fragment="ratingField" th:with="id=${#strings.replace(#strings.replace(path, '[', ''), ']', '')}">
+        <label th:for="${id}" class="field-label">Nota <span class="field-hint">(opcional)</span></label>
+        <select th:field="*{__${path}__}" class="field-input">
+            <option value="">Sem nota</option>
+            <option th:each="value : ${#numbers.sequence(1, 5)}" th:value="${value}" th:text="|${value} de 5|"></option>
+        </select>
+        <p th:if="${#fields.hasErrors('__${path}__')}" th:errors="*{__${path}__}" class="field-error"></p>
+    </div>
+
+    <!-- Escolha entre cadastrar um livro avulso ou uma série inteira -->
+    <nav th:fragment="addType(selected)" aria-label="O que você quer adicionar?" class="mt-6 grid grid-cols-2 gap-4">
+        <a th:href="@{/books/new}" class="choice" th:attr="aria-current=${selected == 'book' ? 'page' : null}">
+            <span class="block font-medium">Livro avulso</span>
+            <span class="mt-0.5 block text-sm text-ink-muted">Cadastre um livro só</span>
+        </a>
+        <a th:href="@{/series/new}" class="choice" th:attr="aria-current=${selected == 'series' ? 'page' : null}">
+            <span class="block font-medium">Série de livros</span>
+            <span class="mt-0.5 block text-sm text-ink-muted">Cadastre vários volumes de uma vez</span>
+        </a>
+    </nav>
+</body>
+</html>

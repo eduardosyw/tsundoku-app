@@ -1,5 +1,6 @@
 package com.tsundoku.model;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 
@@ -10,9 +11,12 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
@@ -51,6 +55,13 @@ public class Book {
 	private Integer rating;
 
 	private LocalDate finishedOn;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "series_id")
+	private Series series;
+
+	@Column(precision = 5, scale = 1)
+	private BigDecimal volumeNumber;
 
 	@CreationTimestamp
 	@Column(nullable = false, updatable = false)
@@ -142,6 +153,21 @@ public class Book {
 
 	public void setFinishedOn(LocalDate finishedOn) {
 		this.finishedOn = finishedOn;
+	}
+
+	public Series getSeries() {
+		return series;
+	}
+
+	/** Sem casa decimal à toa: o banco devolve 1.0, a tela mostra 1. */
+	public BigDecimal getVolumeNumber() {
+		return volumeNumber == null ? null : new BigDecimal(volumeNumber.stripTrailingZeros().toPlainString());
+	}
+
+	/** Série e volume mudam juntos: um livro avulso não tem número de volume. */
+	public void setSeries(Series series, BigDecimal volumeNumber) {
+		this.series = series;
+		this.volumeNumber = series == null ? null : volumeNumber;
 	}
 
 }

@@ -1,5 +1,6 @@
 package com.tsundoku.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -16,7 +17,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,12 +25,16 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.tsundoku.dto.BookCard;
-import com.tsundoku.model.Book;
+import com.tsundoku.dto.BookForm;
+import com.tsundoku.dto.ShelfEntry;
+import com.tsundoku.dto.ShelfSection;
 import com.tsundoku.model.Language;
 import com.tsundoku.model.ReadingStatus;
 import com.tsundoku.service.BookNotFoundException;
 import com.tsundoku.service.BookService;
-import com.tsundoku.service.DuplicateIsbnException;
+import com.tsundoku.service.FieldConflictException;
+import com.tsundoku.service.SeriesService;
+import com.tsundoku.service.ShelfService;
 
 @WebMvcTest(BookController.class)
 class BookControllerTest {
@@ -41,9 +45,15 @@ class BookControllerTest {
 	@MockitoBean
 	private BookService bookService;
 
+	@MockitoBean
+	private SeriesService seriesService;
+
+	@MockitoBean
+	private ShelfService shelfService;
+
 	@Test
 	void listShowsBooksWithAmazonLinkAndCover() throws Exception {
-		when(bookService.findShelf(null)).thenReturn(Map.of(Language.PT, List.of(card("https://capas.example/1.jpg"))));
+		when(shelfService.findSections(null)).thenReturn(shelf(ShelfEntry.ofBook(card("https://capas.example/1.jpg"))));
 
 		mockMvc.perform(get("/"))
 				.andExpect(status().isOk())
@@ -54,15 +64,26 @@ class BookControllerTest {
 	}
 
 	@Test
+	void listShowsSeriesAsOneExpandableItem() throws Exception {
+		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", List.of(card(null), card(null)));
+		when(shelfService.findSections(null)).thenReturn(shelf(series));
+
+		mockMvc.perform(get("/"))
+				.andExpect(content().string(allOf(containsString("<details"), containsString("Trilogia do Realismo"),
+						containsString("2 volumes"), containsString("Quero ler (2)"),
+						containsString("href=\"/series/3/volumes/new?language=PT\""))));
+	}
+
+	@Test
 	void listOmitsImageWhenBookHasNoCover() throws Exception {
-		when(bookService.findShelf(null)).thenReturn(Map.of(Language.PT, List.of(card(null))));
+		when(shelfService.findSections(null)).thenReturn(shelf(ShelfEntry.ofBook(card(null))));
 
 		mockMvc.perform(get("/")).andExpect(content().string(not(containsString("<img"))));
 	}
 
 	@Test
 	void listFiltersByStatus() throws Exception {
-		when(bookService.findShelf(ReadingStatus.LENDO)).thenReturn(Map.of());
+		when(shelfService.findSections(ReadingStatus.LENDO)).thenReturn(List.of());
 
 		mockMvc.perform(get("/").param("status", "LENDO"))
 				.andExpect(status().isOk())
@@ -76,7 +97,7 @@ class BookControllerTest {
 
 	@Test
 	void listShowsEmptyState() throws Exception {
-		when(bookService.findShelf(null)).thenReturn(Map.of());
+		when(shelfService.findSections(null)).thenReturn(List.of());
 
 		mockMvc.perform(get("/")).andExpect(content().string(containsString("Sua estante está vazia")));
 	}
@@ -103,7 +124,7 @@ class BookControllerTest {
 
 	@Test
 	void createShowsDuplicateIsbnOnField() throws Exception {
-		when(bookService.create(any())).thenThrow(new DuplicateIsbnException("9788535914849"));
+		when(bookService.create(any())).thenThrow(new FieldConflictException("isbn", "Já existe um livro com este ISBN"));
 
 		mockMvc.perform(post("/books").param("title", "1984").param("isbn", "978-85-359-1484-9"))
 				.andExpect(status().isOk())
@@ -112,12 +133,23 @@ class BookControllerTest {
 
 	@Test
 	void editFillsForm() throws Exception {
-		when(bookService.findById(1L)).thenReturn(book());
+		BookForm form = new BookForm();
+		form.setTitle("Dom Casmurro");
+		when(bookService.findForm(1L)).thenReturn(form);
 
 		mockMvc.perform(get("/books/1/edit"))
 				.andExpect(status().isOk())
 				.andExpect(content().string(containsString("action=\"/books/1\"")))
 				.andExpect(content().string(containsString("value=\"Dom Casmurro\"")));
+	}
+
+	@Test
+	void formHasEachFieldOnlyOnce() throws Exception {
+		String html = mockMvc.perform(get("/books/new")).andReturn().getResponse().getContentAsString();
+
+		assertThat(List.of("title", "author", "language", "status", "seriesName", "volumeNumber", "isbn", "pageCount",
+				"genre", "coverUrl", "finishedOn", "rating"))
+				.allSatisfy(field -> assertThat(html).containsOnlyOnce(" name=\"" + field + "\""));
 	}
 
 	@Test
@@ -129,7 +161,7 @@ class BookControllerTest {
 
 	@Test
 	void missingBookReturnsNotFoundPage() throws Exception {
-		when(bookService.findById(99L)).thenThrow(new BookNotFoundException(99L));
+		when(bookService.findForm(99L)).thenThrow(new BookNotFoundException(99L));
 
 		mockMvc.perform(get("/books/99/edit"))
 				.andExpect(status().isNotFound())
@@ -137,16 +169,12 @@ class BookControllerTest {
 	}
 
 	private BookCard card(String coverUrl) {
-		return new BookCard(7L, "Dom Casmurro", "Machado de Assis", coverUrl, Language.PT, ReadingStatus.QUERO_LER, null,
+		return new BookCard(7L, "Dom Casmurro", "Machado de Assis", coverUrl, Language.PT, ReadingStatus.QUERO_LER, null, null,
 				"https://www.amazon.com.br/s?k=Dom+Casmurro");
 	}
 
-	private Book book() {
-		Book book = new Book();
-		book.setTitle("Dom Casmurro");
-		book.setLanguage(Language.PT);
-		book.setStatus(ReadingStatus.QUERO_LER);
-		return book;
+	private List<ShelfSection> shelf(ShelfEntry entry) {
+		return List.of(new ShelfSection(Language.PT, entry.books().size(), List.of(entry)));
 	}
 
 }

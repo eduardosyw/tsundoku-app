@@ -1,12 +1,11 @@
 package com.tsundoku.controller;
 
-import org.springframework.beans.propertyeditors.StringTrimmerEditor;
+import java.util.List;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,10 +13,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.tsundoku.dto.BookForm;
-import com.tsundoku.model.Language;
 import com.tsundoku.model.ReadingStatus;
 import com.tsundoku.service.BookService;
-import com.tsundoku.service.DuplicateIsbnException;
+import com.tsundoku.service.FieldConflictException;
+import com.tsundoku.service.SeriesService;
+import com.tsundoku.service.ShelfService;
 
 import jakarta.validation.Valid;
 
@@ -28,29 +28,25 @@ public class BookController {
 
 	private final BookService bookService;
 
-	public BookController(BookService bookService) {
+	private final SeriesService seriesService;
+
+	private final ShelfService shelfService;
+
+	public BookController(BookService bookService, SeriesService seriesService, ShelfService shelfService) {
 		this.bookService = bookService;
+		this.seriesService = seriesService;
+		this.shelfService = shelfService;
 	}
 
-	/** Remove espaços nas pontas e trata campo vazio como null. */
-	@InitBinder
-	void trimStrings(WebDataBinder binder) {
-		binder.registerCustomEditor(String.class, new StringTrimmerEditor(true));
-	}
-
-	@ModelAttribute("languages")
-	Language[] languages() {
-		return Language.values();
-	}
-
-	@ModelAttribute("statuses")
-	ReadingStatus[] statuses() {
-		return ReadingStatus.values();
+	/** Séries sugeridas no campo "Série" do formulário. */
+	@ModelAttribute("seriesNames")
+	List<String> seriesNames() {
+		return seriesService.findNames();
 	}
 
 	@GetMapping("/")
 	public String list(@RequestParam(name = "status", required = false) ReadingStatus status, Model model) {
-		model.addAttribute("shelf", bookService.findShelf(status));
+		model.addAttribute("shelf", shelfService.findSections(status));
 		model.addAttribute("selectedStatus", status);
 		return "books/list";
 	}
@@ -70,8 +66,9 @@ public class BookController {
 		try {
 			bookService.create(form);
 		}
-		catch (DuplicateIsbnException ex) {
-			return rejectDuplicateIsbn(result);
+		catch (FieldConflictException ex) {
+			result.rejectValue(ex.getField(), "conflict", ex.getMessage());
+			return FORM_VIEW;
 		}
 		redirect.addFlashAttribute("message", "Livro adicionado.");
 		return "redirect:/";
@@ -79,7 +76,7 @@ public class BookController {
 
 	@GetMapping("/books/{id}/edit")
 	public String edit(@PathVariable("id") Long id, Model model) {
-		model.addAttribute("bookForm", BookForm.from(bookService.findById(id)));
+		model.addAttribute("bookForm", bookService.findForm(id));
 		model.addAttribute("bookId", id);
 		return FORM_VIEW;
 	}
@@ -94,8 +91,9 @@ public class BookController {
 		try {
 			bookService.update(id, form);
 		}
-		catch (DuplicateIsbnException ex) {
-			return rejectDuplicateIsbn(result);
+		catch (FieldConflictException ex) {
+			result.rejectValue(ex.getField(), "conflict", ex.getMessage());
+			return FORM_VIEW;
 		}
 		redirect.addFlashAttribute("message", "Alterações salvas.");
 		return "redirect:/";
@@ -106,11 +104,6 @@ public class BookController {
 		bookService.delete(id);
 		redirect.addFlashAttribute("message", "Livro excluído.");
 		return "redirect:/";
-	}
-
-	private String rejectDuplicateIsbn(BindingResult result) {
-		result.rejectValue("isbn", "duplicate", "Já existe um livro com este ISBN");
-		return FORM_VIEW;
 	}
 
 }

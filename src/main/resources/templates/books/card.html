@@ -2,20 +2,11 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
     <article th:fragment="card(book)" class="flex flex-col overflow-hidden rounded-lg border border-line bg-surface">
-        <!-- A capa provisória fica sempre por baixo: se a imagem faltar ou falhar, é ela que aparece -->
-        <div class="relative aspect-2/3 p-3 text-placeholder-ink"
-             th:classappend="${book.language.name() == 'PT'} ? 'bg-placeholder-pt' : 'bg-placeholder-en'">
-            <div aria-hidden="true" class="flex h-full flex-col items-center justify-center gap-4 border border-placeholder-ink/40 p-3 text-center">
-                <span class="line-clamp-5 font-title text-lg leading-snug font-medium wrap-anywhere" th:text="${book.title}">Título</span>
-                <span class="w-8 border-t border-placeholder-ink/60"></span>
-                <span th:if="${book.author}" class="line-clamp-2 text-xs wrap-anywhere" th:text="${book.author}">Autor</span>
-            </div>
-            <img th:if="${book.coverUrl}" th:src="${book.coverUrl}" th:alt="|Capa de ${book.title}|"
-                 loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"
-                 class="absolute inset-0 h-full w-full object-cover">
-        </div>
+        <div th:replace="~{books/card :: cover(${book})}"></div>
 
         <div class="flex grow flex-col p-4">
+            <p th:if="${book.volumeNumber != null}" class="mb-1 text-xs text-ink-muted"
+               th:text="|Volume ${#strings.replace(book.volumeNumber, '.', ',')}|">Volume 1</p>
             <h3 class="line-clamp-2 text-base leading-snug font-medium wrap-anywhere" th:text="${book.title}" th:title="${book.title}">Título</h3>
             <p th:if="${book.author}" class="mt-1 line-clamp-1 text-sm text-ink-muted" th:text="${book.author}" th:title="${book.author}">Autor</p>
 
@@ -37,5 +28,56 @@
             </div>
         </div>
     </article>
+
+    <!-- Série: fechada, ocupa o lugar de um livro; aberta, usa a linha inteira e mostra os volumes -->
+    <details th:fragment="series(entry, language)" th:with="first=${entry.firstBook()}, count=${entry.books.size()}"
+             class="group overflow-hidden rounded-lg border border-line bg-surface open:col-span-full">
+        <summary class="block cursor-pointer list-none">
+            <!-- As folhas deslocadas atrás da capa dão a ideia de uma pilha de livros -->
+            <div class="relative bg-paper pt-3 pr-3 group-open:hidden">
+                <div class="absolute top-0 right-0 bottom-3 left-3 border border-line bg-line"></div>
+                <div class="absolute top-1.5 right-1.5 bottom-1.5 left-1.5 border border-line bg-surface"></div>
+                <div th:replace="~{books/card :: cover(${first})}"></div>
+            </div>
+
+            <div class="p-4">
+                <h3 class="flex items-start gap-1.5 text-base leading-snug font-medium hover:text-accent">
+                    <span class="mt-0.5"><svg th:replace="~{fragments/icons :: chevron}"></svg></span>
+                    <span class="line-clamp-2 wrap-anywhere" th:text="${entry.seriesName}" th:title="${entry.seriesName}">Série</span>
+                </h3>
+                <p class="mt-1 text-sm text-ink-muted">
+                    <span th:if="${first.author}" class="line-clamp-1" th:text="${first.author}">Autor</span>
+                    <span th:text="${count == 1} ? '1 volume' : |${count} volumes|">2 volumes</span>
+                </p>
+                <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                    <span class="badge" th:text="${language}" th:title="${language.label}">PT</span>
+                    <span th:each="item : ${entry.statusCounts()}" class="badge" th:data-status="${item.key}"
+                          th:text="|${item.key.label} (${item.value})|">Lido (2)</span>
+                </div>
+            </div>
+        </summary>
+
+        <div class="border-t border-line bg-paper p-5">
+            <div class="book-grid">
+                <th:block th:each="book : ${entry.books}">
+                    <article th:replace="~{books/card :: card(${book})}"></article>
+                </th:block>
+            </div>
+            <a th:href="@{/series/{id}/volumes/new(id=${entry.seriesId}, language=${language})}" class="btn-secondary mt-5">Adicionar volume</a>
+        </div>
+    </details>
+
+    <!-- A capa provisória fica sempre por baixo: se a imagem faltar ou falhar, é ela que aparece -->
+    <div th:fragment="cover(book)" class="relative aspect-2/3 p-3 text-placeholder-ink"
+         th:classappend="${book.language.name() == 'PT'} ? 'bg-placeholder-pt' : 'bg-placeholder-en'">
+        <div aria-hidden="true" class="flex h-full flex-col items-center justify-center gap-4 border border-placeholder-ink/40 p-3 text-center">
+            <span class="line-clamp-5 font-title text-lg leading-snug font-medium wrap-anywhere" th:text="${book.title}">Título</span>
+            <span class="w-8 border-t border-placeholder-ink/60"></span>
+            <span th:if="${book.author}" class="line-clamp-2 text-xs wrap-anywhere" th:text="${book.author}">Autor</span>
+        </div>
+        <img th:if="${book.coverUrl}" th:src="${book.coverUrl}" th:alt="|Capa de ${book.title}|"
+             loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"
+             class="absolute inset-0 h-full w-full object-cover">
+    </div>
 </body>
 </html>

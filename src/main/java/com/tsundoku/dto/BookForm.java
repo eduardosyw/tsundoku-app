@@ -1,5 +1,6 @@
 package com.tsundoku.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -8,6 +9,8 @@ import com.tsundoku.model.Book;
 import com.tsundoku.model.Language;
 import com.tsundoku.model.ReadingStatus;
 
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -53,6 +56,13 @@ public class BookForm {
 	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
 	private LocalDate finishedOn;
 
+	@Size(max = 300, message = "Use no máximo {max} caracteres")
+	private String seriesName;
+
+	@DecimalMin(value = "0", message = "O volume não pode ser negativo")
+	@Digits(integer = 4, fraction = 1, message = "Use um número como 1 ou 1.5")
+	private BigDecimal volumeNumber;
+
 	public static BookForm from(Book book) {
 		BookForm form = new BookForm();
 		form.title = book.getTitle();
@@ -65,6 +75,8 @@ public class BookForm {
 		form.status = book.getStatus();
 		form.rating = book.getRating();
 		form.finishedOn = book.getFinishedOn();
+		form.seriesName = book.getSeries() == null ? null : book.getSeries().getName();
+		form.volumeNumber = book.getVolumeNumber();
 		return form;
 	}
 
@@ -146,6 +158,27 @@ public class BookForm {
 
 	public void setFinishedOn(LocalDate finishedOn) {
 		this.finishedOn = finishedOn;
+	}
+
+	public String getSeriesName() {
+		return seriesName;
+	}
+
+	public void setSeriesName(String seriesName) {
+		this.seriesName = seriesName;
+	}
+
+	public BigDecimal getVolumeNumber() {
+		return volumeNumber;
+	}
+
+	public void setVolumeNumber(BigDecimal volumeNumber) {
+		this.volumeNumber = volumeNumber;
+	}
+
+	/** Indica se algum campo além de número, título e status foi preenchido. */
+	public boolean hasDetails() {
+		return isbn != null || coverUrl != null || pageCount != null || rating != null || finishedOn != null;
 	}
 
 }

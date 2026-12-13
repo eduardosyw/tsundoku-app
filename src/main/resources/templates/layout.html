@@ -48,6 +48,8 @@
             .badge[data-status=LIDO] { --status: var(--status-lido); }
             .badge[data-status=ABANDONADO] { --status: var(--status-abandonado); }
             .tab { @apply -mb-px border-b-2 border-transparent pb-3 text-ink-muted hover:text-ink aria-[current=page]:border-accent aria-[current=page]:text-ink; }
+            .choice { @apply rounded-lg border border-line bg-surface px-5 py-4 hover:border-accent aria-[current=page]:border-accent aria-[current=page]:ring-1 aria-[current=page]:ring-accent; }
+            .book-grid { @apply grid grid-flow-dense grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-6; }
             .field-label { @apply mb-1.5 block text-sm font-medium; }
             .field-hint { @apply font-normal text-ink-muted; }
             .field-input { @apply block h-10 w-full rounded-md border border-line bg-paper px-3 text-sm focus:border-accent focus:outline-2 focus:outline-accent/30; }

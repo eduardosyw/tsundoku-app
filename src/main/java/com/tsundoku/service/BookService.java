@@ -1,74 +1,64 @@
 package com.tsundoku.service;
 
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
-
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.tsundoku.dto.BookCard;
 import com.tsundoku.dto.BookForm;
 import com.tsundoku.model.Book;
-import com.tsundoku.model.Language;
-import com.tsundoku.model.ReadingStatus;
+import com.tsundoku.model.Series;
 import com.tsundoku.repository.BookRepository;
+import com.tsundoku.repository.SeriesRepository;
 
 @Service
 @Transactional(readOnly = true)
 public class BookService {
 
-	private static final Sort BY_TITLE = Sort.by("title");
+	private final BookRepository bookRepository;
 
-	private final BookRepository repository;
+	private final SeriesRepository seriesRepository;
 
-	public BookService(BookRepository repository) {
-		this.repository = repository;
+	public BookService(BookRepository bookRepository, SeriesRepository seriesRepository) {
+		this.bookRepository = bookRepository;
+		this.seriesRepository = seriesRepository;
 	}
 
-	/** Agrupa os livros por idioma, na ordem do enum. Sem status, traz todos; idiomas sem livros não aparecem. */
-	public Map<Language, List<BookCard>> findShelf(ReadingStatus status) {
-		List<Book> books = status == null ? repository.findAll(BY_TITLE) : repository.findByStatus(status, BY_TITLE);
-		return books.stream()
-				.map(book -> BookCard.from(book, AmazonLinkBuilder.build(book)))
-				.collect(Collectors.groupingBy(BookCard::language, () -> new EnumMap<>(Language.class),
-						Collectors.toList()));
-	}
-
-	public Book findById(Long id) {
-		return repository.findById(id).orElseThrow(() -> new BookNotFoundException(id));
+	public BookForm findForm(Long id) {
+		return BookForm.from(findById(id));
 	}
 
 	@Transactional
 	public Book create(BookForm form) {
-		String isbn = normalizeIsbn(form.getIsbn());
-		if (isbn != null && repository.existsByIsbn(isbn)) {
-			throw new DuplicateIsbnException(isbn);
-		}
 		Book book = new Book();
-		copyToBook(form, isbn, book);
-		return repository.save(book);
+		copyToBook(form, book);
+		return bookRepository.save(book);
 	}
 
 	@Transactional
 	public Book update(Long id, BookForm form) {
 		Book book = findById(id);
-		String isbn = normalizeIsbn(form.getIsbn());
-		if (isbn != null && repository.existsByIsbnAndIdNot(isbn, id)) {
-			throw new DuplicateIsbnException(isbn);
-		}
-		copyToBook(form, isbn, book);
+		Series previousSeries = book.getSeries();
+		copyToBook(form, book);
+		deleteIfEmpty(previousSeries);
 		return book;
 	}
 
 	@Transactional
 	public void delete(Long id) {
-		repository.delete(findById(id));
+		Book book = findById(id);
+		bookRepository.delete(book);
+		deleteIfEmpty(book.getSeries());
 	}
 
-	private void copyToBook(BookForm form, String isbn, Book book) {
+	private Book findById(Long id) {
+		return bookRepository.findById(id).orElseThrow(() -> new BookNotFoundException(id));
+	}
+
+	private void copyToBook(BookForm form, Book book) {
+		String isbn = normalizeIsbn(form.getIsbn());
+		Series series = findOrCreateSeries(form.getSeriesName());
+		checkIsbnIsFree(isbn, book);
+		checkVolumeIsFree(series, form, book);
+
 		book.setTitle(form.getTitle());
 		book.setAuthor(form.getAuthor());
 		book.setIsbn(isbn);
@@ -79,6 +69,7 @@ public class BookService {
 		book.setStatus(form.getStatus());
 		book.setRating(form.getRating());
 		book.setFinishedOn(form.getFinishedOn());
+		book.setSeries(series, form.getVolumeNumber());
 	}
 
 	/** Guarda só dígitos (e o X final do ISBN-10), para "978-85-..." e "97885..." serem o mesmo livro. */
@@ -87,6 +78,41 @@ public class BookService {
 			return null;
 		}
 		return isbn.replaceAll("[\\s-]", "").toUpperCase();
+	}
+
+	private Series findOrCreateSeries(String name) {
+		if (name == null) {
+			return null;
+		}
+		return seriesRepository.findByNameIgnoreCase(name).orElseGet(() -> seriesRepository.save(new Series(name)));
+	}
+
+	private void checkIsbnIsFree(String isbn, Book book) {
+		if (isbn == null) {
+			return;
+		}
+		bookRepository.findByIsbn(isbn).filter(other -> other != book).ifPresent(other -> {
+			throw new FieldConflictException("isbn", "Já existe um livro com este ISBN");
+		});
+	}
+
+	private void checkVolumeIsFree(Series series, BookForm form, Book book) {
+		if (series == null || form.getVolumeNumber() == null) {
+			return;
+		}
+		bookRepository
+				.findBySeriesIdAndLanguageAndVolumeNumber(series.getId(), form.getLanguage(), form.getVolumeNumber())
+				.filter(other -> other != book)
+				.ifPresent(other -> {
+					throw new FieldConflictException("volumeNumber", "Este volume já é “" + other.getTitle() + "”");
+				});
+	}
+
+	/** Uma série só existe enquanto tiver livros. */
+	private void deleteIfEmpty(Series series) {
+		if (series != null && !bookRepository.existsBySeriesId(series.getId())) {
+			seriesRepository.delete(series);
+		}
 	}
 
 }

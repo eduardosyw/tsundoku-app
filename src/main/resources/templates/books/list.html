@@ -23,15 +23,16 @@
                 th:text="|Nenhum livro em “${selectedStatus.label}”|">Nenhum livro</h2>
         </section>
 
-        <section th:each="entry : ${shelf}" class="mt-10">
+        <section th:each="section : ${shelf}" class="mt-10">
             <h2 class="flex items-baseline gap-3 text-2xl font-medium">
-                <span th:text="${entry.key.label}">Português</span>
+                <span th:text="${section.language.label}">Português</span>
                 <span class="font-body text-sm font-normal text-ink-muted"
-                      th:text="${entry.value.size() == 1} ? '1 livro' : |${entry.value.size()} livros|">3 livros</span>
+                      th:text="${section.bookCount == 1} ? '1 livro' : |${section.bookCount} livros|">3 livros</span>
             </h2>
-            <div class="mt-5 grid grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-6">
-                <th:block th:each="book : ${entry.value}">
-                    <article th:replace="~{books/card :: card(${book})}"></article>
+            <div class="book-grid mt-5">
+                <th:block th:each="entry : ${section.entries}">
+                    <article th:replace="${entry.series} ? ~{books/card :: series(${entry}, ${section.language})}
+                                                         : ~{books/card :: card(${entry.firstBook()})}"></article>
                 </th:block>
             </div>
         </section>
