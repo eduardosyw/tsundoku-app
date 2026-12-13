@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.tsundoku.dto.BookForm;
+import com.tsundoku.dto.SeriesEditForm;
 import com.tsundoku.dto.SeriesForm;
 import com.tsundoku.model.Book;
 import com.tsundoku.model.Language;
@@ -119,6 +120,48 @@ class SeriesServiceTest {
 		when(seriesRepository.findById(99L)).thenReturn(Optional.empty());
 
 		assertThatThrownBy(() -> service.newVolume(99L, Language.PT)).isInstanceOf(SeriesNotFoundException.class);
+	}
+
+	@Test
+	void updateRenamesAndSanitizesTheCover() {
+		Series series = new Series("duna");
+		when(seriesRepository.findById(1L)).thenReturn(Optional.of(series));
+		when(seriesRepository.findByNameIgnoreCase("Duna")).thenReturn(Optional.of(series));
+
+		service.update(1L, editForm("Duna", "http://books.google.com/books/content?id=1&edge=curl"));
+
+		assertThat(series.getName()).isEqualTo("Duna");
+		assertThat(series.getCoverUrl()).isEqualTo("https://books.google.com/books/content?id=1&fife=w600");
+	}
+
+	@Test
+	void updateWithoutCoverGoesBackToTheVolumeCovers() {
+		Series series = new Series("Duna");
+		series.setCoverUrl("https://capas.example/duna.jpg");
+		when(seriesRepository.findById(1L)).thenReturn(Optional.of(series));
+
+		service.update(1L, editForm("Duna", null));
+
+		assertThat(series.getCoverUrl()).isNull();
+	}
+
+	@Test
+	void updateRejectsTheNameOfAnotherSeries() {
+		Series series = new Series("Duna");
+		when(seriesRepository.findById(1L)).thenReturn(Optional.of(series));
+		when(seriesRepository.findByNameIgnoreCase("fundação")).thenReturn(Optional.of(new Series("Fundação")));
+
+		assertThatThrownBy(() -> service.update(1L, editForm("fundação", null)))
+				.isInstanceOfSatisfying(FieldConflictException.class, ex -> assertThat(ex.getField()).isEqualTo("name"))
+				.hasMessageContaining("Fundação");
+		assertThat(series.getName()).isEqualTo("Duna");
+	}
+
+	private SeriesEditForm editForm(String name, String coverUrl) {
+		SeriesEditForm form = new SeriesEditForm();
+		form.setName(name);
+		form.setCoverUrl(coverUrl);
+		return form;
 	}
 
 	private SeriesForm seriesForm(String... volumeNumbers) {

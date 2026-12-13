@@ -46,16 +46,8 @@
                 <div class="sm:col-span-2">
                     <div th:replace="~{fragments/fields :: inputField(path='genre', label='Gênero')}"></div>
                 </div>
-                <div class="flex items-start gap-5 sm:col-span-2">
-                    <div class="grow">
-                        <div th:replace="~{fragments/fields :: inputField(path='coverUrl', label='URL da capa', type='url', placeholder='https://')}"></div>
-                        <p class="mt-1.5 text-sm text-ink-muted">Em branco, a capa é buscada pelo ISBN ao salvar.</p>
-                    </div>
-                    <div class="relative flex aspect-2/3 w-24 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-paper">
-                        <span id="cover-status" class="p-2 text-center text-xs text-ink-muted">Sem capa</span>
-                        <img id="cover-preview" alt="Prévia da capa" referrerpolicy="no-referrer" hidden
-                             class="absolute inset-0 h-full w-full object-cover">
-                    </div>
+                <div class="sm:col-span-2">
+                    <div th:replace="~{fragments/fields :: coverField('Em branco, a capa é buscada pelo ISBN ao salvar.')}"></div>
                 </div>
 
                 <div th:replace="~{fragments/fields :: inputField(path='finishedOn', label='Data de conclusão', type='date')}"></div>
@@ -68,6 +60,7 @@
             </div>
         </form>
 
+        <script th:src="@{/js/cover-preview.js}" defer></script>
         <script th:src="@{/js/book-form.js}" defer></script>
     </div>
 </body>

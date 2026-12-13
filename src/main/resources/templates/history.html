@@ -18,7 +18,7 @@
             <ul class="mt-5 divide-y divide-line rounded-lg border border-line bg-surface">
                 <li th:each="book : ${group.books}" class="flex items-center gap-5 p-4">
                     <div class="w-14 shrink-0 overflow-hidden rounded-sm" aria-hidden="true">
-                        <div th:replace="~{books/card :: cover(${book})}"></div>
+                        <div th:replace="~{books/card :: cover(${book.title}, ${book.author}, ${book.coverUrl}, ${book.language})}"></div>
                     </div>
                     <div class="min-w-0 grow">
                         <h3 class="text-base leading-snug font-medium wrap-anywhere" th:text="${book.title}">Título</h3>

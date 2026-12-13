@@ -9,18 +9,21 @@ import java.util.stream.Collectors;
 import com.tsundoku.model.ReadingStatus;
 import com.tsundoku.model.Series;
 
-/** Um item da estante: um livro avulso (sem série) ou uma série com seus volumes. */
-public record ShelfEntry(Long seriesId, String seriesName, List<BookCard> books) {
+/**
+ * Um item da estante: um livro avulso (sem série) ou uma série com seus volumes.
+ * @param seriesCoverUrl capa própria da série; sem ela, a estante monta uma com as capas dos volumes
+ */
+public record ShelfEntry(Long seriesId, String seriesName, String seriesCoverUrl, List<BookCard> books) {
 
 	/** Acima disso, a faixa visível de cada capa ficaria fina demais para reconhecer o livro. */
 	private static final int MAX_COVERS = 10;
 
 	public static ShelfEntry ofBook(BookCard book) {
-		return new ShelfEntry(null, null, List.of(book));
+		return new ShelfEntry(null, null, null, List.of(book));
 	}
 
 	public static ShelfEntry ofSeries(Series series) {
-		return new ShelfEntry(series.getId(), series.getName(), new ArrayList<>());
+		return new ShelfEntry(series.getId(), series.getName(), series.getCoverUrl(), new ArrayList<>());
 	}
 
 	public boolean isSeries() {

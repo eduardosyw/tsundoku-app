@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Editar série', ~{::#content})}">
+<body>
+    <div id="content" class="mx-auto max-w-2xl">
+        <h1 class="text-3xl font-semibold">Editar série</h1>
+
+        <form th:action="@{/series/{id}(id=${seriesId})}" th:object="${seriesEditForm}" method="post" novalidate autocomplete="off"
+              class="mt-6 rounded-lg border border-line bg-surface p-6">
+            <div class="space-y-5">
+                <div th:replace="~{fragments/fields :: inputField(path='name', label='Nome da série', required=true, autofocus=true)}"></div>
+                <div th:replace="~{fragments/fields :: coverField('Em branco, a estante usa as capas dos volumes.')}"></div>
+            </div>
+
+            <div class="mt-8 flex items-center justify-end gap-5">
+                <a th:href="@{/books}" class="text-sm text-ink-muted hover:text-ink hover:underline">Cancelar</a>
+                <button type="submit" class="btn-primary">Salvar</button>
+            </div>
+        </form>
+
+        <script th:src="@{/js/cover-preview.js}" defer></script>
+    </div>
+</body>
+</html>

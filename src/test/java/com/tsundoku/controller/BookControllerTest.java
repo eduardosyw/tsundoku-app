@@ -80,14 +80,26 @@ class BookControllerTest {
 
 	@Test
 	void listShowsSeriesAsOneExpandableItem() throws Exception {
-		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", List.of(card(null), card(null)));
+		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", null, List.of(card(null), card(null)));
 		when(shelfService.findSections(ALL.withStatus(ReadingStatus.QUERO_LER))).thenReturn(shelf(series));
 
 		mockMvc.perform(get("/"))
 				.andExpect(content().string(allOf(containsString("<details"), containsString("Trilogia do Realismo"),
 						containsString("2 volumes"), containsString("--count: 2"),
 						containsString("--index: 1"), containsString("Quero ler (2)"),
-						containsString("href=\"/series/3/volumes/new?language=PT\""))));
+						containsString("href=\"/series/3/volumes/new?language=PT\""),
+						containsString("href=\"/series/3/edit\""), containsString("cover-stack\""))));
+	}
+
+	@Test
+	void listShowsTheSeriesOwnCoverInsteadOfTheStack() throws Exception {
+		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", "https://capas.example/serie.jpg",
+				List.of(card(null), card(null)));
+		when(shelfService.findSections(ALL.withStatus(ReadingStatus.QUERO_LER))).thenReturn(shelf(series));
+
+		mockMvc.perform(get("/"))
+				.andExpect(content().string(allOf(containsString("src=\"https://capas.example/serie.jpg\""),
+						not(containsString("cover-stack\"")))));
 	}
 
 	@Test
@@ -241,7 +253,7 @@ class BookControllerTest {
 
 	@Test
 	void updateStatusReturnsOnlyTheShelfWithTheSameFilterAndOpenSeries() throws Exception {
-		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", List.of(card(null)));
+		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", null, List.of(card(null)));
 		when(shelfService.findSections(ALL.withStatus(ReadingStatus.QUERO_LER))).thenReturn(shelf(series));
 
 		mockMvc.perform(post("/books/7/status").with(csrf()).param("newStatus", "LENDO").param("status", "QUERO_LER")

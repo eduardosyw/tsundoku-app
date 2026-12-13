@@ -17,7 +17,7 @@ class ShelfEntryTest {
 	@ParameterizedTest(name = "{0} volumes mostram {1} capas")
 	@CsvSource({ "1, 1", "2, 2", "5, 5", "10, 10", "14, 10" })
 	void coverBooksStartsAtTheFirstVolumeAndStopsAtTheLimit(int volumes, int covers) {
-		ShelfEntry entry = new ShelfEntry(1L, "Duna", volumes(volumes));
+		ShelfEntry entry = new ShelfEntry(1L, "Duna", null, volumes(volumes));
 
 		assertThat(entry.coverBooks()).hasSize(covers).isEqualTo(entry.books().subList(0, covers));
 	}

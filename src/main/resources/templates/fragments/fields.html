@@ -32,6 +32,19 @@
         <p th:if="${#fields.hasErrors('__${path}__')}" th:errors="*{__${path}__}" class="field-error"></p>
     </div>
 
+    <!-- URL da capa com prévia ao lado. A página também precisa carregar o cover-preview.js -->
+    <div th:fragment="coverField(hint)" class="flex items-start gap-5">
+        <div class="grow">
+            <div th:replace="~{fragments/fields :: inputField(path='coverUrl', label='URL da capa', type='url', placeholder='https://')}"></div>
+            <p class="mt-1.5 text-sm text-ink-muted" th:text="${hint}">Dica</p>
+        </div>
+        <div class="relative flex aspect-2/3 w-24 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-paper">
+            <span id="cover-status" class="p-2 text-center text-xs text-ink-muted">Sem capa</span>
+            <img id="cover-preview" alt="Prévia da capa" referrerpolicy="no-referrer" hidden
+                 class="absolute inset-0 h-full w-full object-cover">
+        </div>
+    </div>
+
     <!-- Escolha entre cadastrar um livro avulso ou uma série inteira -->
     <nav th:fragment="addType(selected)" aria-label="O que você quer adicionar?" class="mt-6 grid grid-cols-2 gap-4">
         <a th:href="@{/books/new}" class="choice" th:attr="aria-current=${selected == 'book' ? 'page' : null}">

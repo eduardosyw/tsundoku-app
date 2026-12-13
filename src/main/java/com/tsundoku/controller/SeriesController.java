@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.tsundoku.dto.SeriesEditForm;
 import com.tsundoku.dto.SeriesForm;
 import com.tsundoku.model.Language;
 import com.tsundoku.service.BookSearchService;
@@ -24,6 +25,8 @@ import jakarta.validation.Valid;
 public class SeriesController {
 
 	private static final String FORM_VIEW = "series/form";
+
+	private static final String EDIT_VIEW = "series/edit";
 
 	/** Só o trecho dos volumes, que o HTMX troca na página sem recarregar o resto do formulário. */
 	private static final String VOLUMES_FRAGMENT = FORM_VIEW + " :: volumes";
@@ -83,6 +86,31 @@ public class SeriesController {
 			form.getVolumes().remove(index);
 		}
 		return VOLUMES_FRAGMENT;
+	}
+
+	@GetMapping("/{id}/edit")
+	public String edit(@PathVariable("id") Long id, Model model) {
+		model.addAttribute("seriesEditForm", seriesService.findEditForm(id));
+		model.addAttribute("seriesId", id);
+		return EDIT_VIEW;
+	}
+
+	@PostMapping("/{id}")
+	public String update(@PathVariable("id") Long id, @Valid @ModelAttribute("seriesEditForm") SeriesEditForm form,
+			BindingResult result, Model model, RedirectAttributes redirect) {
+		model.addAttribute("seriesId", id);
+		if (result.hasErrors()) {
+			return EDIT_VIEW;
+		}
+		try {
+			seriesService.update(id, form);
+		}
+		catch (FieldConflictException ex) {
+			result.rejectValue(ex.getField(), "conflict", ex.getMessage());
+			return EDIT_VIEW;
+		}
+		redirect.addFlashAttribute("message", "Alterações salvas.");
+		return "redirect:/books";
 	}
 
 	/** Novo livro para uma série que já está na estante. */

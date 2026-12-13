@@ -4,6 +4,8 @@ import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -27,6 +29,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.tsundoku.dto.BookForm;
+import com.tsundoku.dto.SeriesEditForm;
 import com.tsundoku.model.Language;
 import com.tsundoku.service.BookSearchService;
 import com.tsundoku.service.FieldConflictException;
@@ -104,6 +107,54 @@ class SeriesControllerTest {
 				.andExpect(status().isOk())
 				.andExpect(content().string(allOf(containsString("name=\"volumes[0].title\" value=\"Segundo\""),
 						not(containsString("Primeiro")), not(containsString("<html")))));
+	}
+
+	@Test
+	void editFillsForm() throws Exception {
+		SeriesEditForm form = new SeriesEditForm();
+		form.setName("Duna");
+		form.setCoverUrl("https://capas.example/duna.jpg");
+		when(seriesService.findEditForm(1L)).thenReturn(form);
+
+		mockMvc.perform(get("/series/1/edit"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(allOf(containsString("action=\"/series/1\""), containsString("value=\"Duna\""),
+						containsString("value=\"https://capas.example/duna.jpg\""), containsString("/js/cover-preview.js"))));
+	}
+
+	@Test
+	void updateSavesAndRedirects() throws Exception {
+		mockMvc.perform(post("/series/1").with(csrf()).param("name", " Duna ").param("coverUrl", ""))
+				.andExpect(redirectedUrl("/books"));
+
+		verify(seriesService).update(eq(1L), argThat(form -> form.getName().equals("Duna") && form.getCoverUrl() == null));
+	}
+
+	@Test
+	void updateShowsErrorsAndKeepsTheAddress() throws Exception {
+		mockMvc.perform(post("/series/1").with(csrf()).param("name", " ").param("coverUrl", "capa.jpg"))
+				.andExpect(status().isOk())
+				.andExpect(model().attributeHasFieldErrors("seriesEditForm", "name", "coverUrl"))
+				.andExpect(content().string(containsString("action=\"/series/1\"")));
+
+		verify(seriesService, never()).update(any(), any());
+	}
+
+	@Test
+	void updateShowsRepeatedNameOnField() throws Exception {
+		doThrow(new FieldConflictException("name", "Já existe uma série chamada “Duna”")).when(seriesService)
+				.update(any(), any());
+
+		mockMvc.perform(post("/series/1").with(csrf()).param("name", "duna"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("Já existe uma série chamada “Duna”")));
+	}
+
+	@Test
+	void editOfMissingSeriesReturnsNotFoundPage() throws Exception {
+		when(seriesService.findEditForm(99L)).thenThrow(new SeriesNotFoundException(99L));
+
+		mockMvc.perform(get("/series/99/edit")).andExpect(status().isNotFound());
 	}
 
 	@Test

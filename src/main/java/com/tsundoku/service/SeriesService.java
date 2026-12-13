@@ -9,7 +9,9 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.tsundoku.client.CoverUrlSanitizer;
 import com.tsundoku.dto.BookForm;
+import com.tsundoku.dto.SeriesEditForm;
 import com.tsundoku.dto.SeriesForm;
 import com.tsundoku.model.Book;
 import com.tsundoku.model.Language;
@@ -59,6 +61,21 @@ public class SeriesService {
 		}
 	}
 
+	public SeriesEditForm findEditForm(Long id) {
+		return SeriesEditForm.from(findById(id));
+	}
+
+	@Transactional
+	public void update(Long id, SeriesEditForm form) {
+		Series series = findById(id);
+		// Mudar só maiúsculas encontra a própria série, e isso não é conflito
+		seriesRepository.findByNameIgnoreCase(form.getName()).filter(other -> other != series).ifPresent(other -> {
+			throw new FieldConflictException("name", "Já existe uma série chamada “" + other.getName() + "”");
+		});
+		series.setName(form.getName());
+		series.setCoverUrl(CoverUrlSanitizer.sanitize(form.getCoverUrl()));
+	}
+
 	/** Acrescenta uma linha em branco ao formulário, já com o próximo número. */
 	public void addVolume(SeriesForm form) {
 		BookForm volume = new BookForm();
@@ -68,7 +85,7 @@ public class SeriesService {
 
 	/** Formulário de um novo livro para uma série existente, aproveitando os dados do último volume. */
 	public BookForm newVolume(Long seriesId, Language language) {
-		Series series = seriesRepository.findById(seriesId).orElseThrow(() -> new SeriesNotFoundException(seriesId));
+		Series series = findById(seriesId);
 		List<Book> volumes = bookRepository.findBySeriesIdAndLanguageOrderByVolumeNumber(seriesId, language);
 
 		BookForm form = new BookForm();
@@ -80,6 +97,10 @@ public class SeriesService {
 			form.setGenre(volumes.getLast().getGenre());
 		}
 		return form;
+	}
+
+	private Series findById(Long id) {
+		return seriesRepository.findById(id).orElseThrow(() -> new SeriesNotFoundException(id));
 	}
 
 	private BigDecimal nextNumber(Stream<BigDecimal> numbers) {

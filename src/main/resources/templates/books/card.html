@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
     <article th:fragment="card(book)" class="flex flex-col overflow-hidden rounded-lg border border-line bg-surface">
-        <div th:replace="~{books/card :: cover(${book})}"></div>
+        <div th:replace="~{books/card :: cover(${book.title}, ${book.author}, ${book.coverUrl}, ${book.language})}"></div>
 
         <div class="flex grow flex-col p-4">
             <p th:if="${book.volumeNumber != null}" class="mb-1 text-xs text-ink-muted"
@@ -37,11 +37,15 @@
              class="group overflow-hidden rounded-lg border border-line bg-surface open:col-span-full">
         <input type="hidden" name="openSeries" th:value="${key}">
         <summary class="block cursor-pointer list-none">
-            <!-- Capas em cascata, com o primeiro volume na frente. O nome da série vem logo abaixo, por isso o aria-hidden -->
-            <div class="bg-paper p-3 group-open:hidden" aria-hidden="true">
+            <!-- Capa própria ou, sem ela, as dos volumes em cascata, com o primeiro na frente.
+                 O nome da série vem logo abaixo, por isso o aria-hidden -->
+            <div th:if="${entry.seriesCoverUrl}" class="group-open:hidden" aria-hidden="true">
+                <div th:replace="~{books/card :: cover(${entry.seriesName}, ${first.author}, ${entry.seriesCoverUrl}, ${language})}"></div>
+            </div>
+            <div th:unless="${entry.seriesCoverUrl}" class="bg-paper p-3 group-open:hidden" aria-hidden="true">
                 <div class="cover-stack" th:with="covers=${entry.coverBooks()}" th:style="|--count: ${covers.size()}|">
                     <div th:each="book, item : ${covers}" th:style="|--index: ${item.index}|">
-                        <div th:replace="~{books/card :: cover(${book})}"></div>
+                        <div th:replace="~{books/card :: cover(${book.title}, ${book.author}, ${book.coverUrl}, ${book.language})}"></div>
                     </div>
                 </div>
             </div>
@@ -69,20 +73,23 @@
                     <article th:replace="~{books/card :: card(${book})}"></article>
                 </th:block>
             </div>
-            <a th:href="@{/series/{id}/volumes/new(id=${entry.seriesId}, language=${language})}" class="btn-secondary mt-5">Adicionar volume</a>
+            <div class="mt-5 flex items-center gap-5">
+                <a th:href="@{/series/{id}/volumes/new(id=${entry.seriesId}, language=${language})}" class="btn-secondary">Adicionar volume</a>
+                <a th:href="@{/series/{id}/edit(id=${entry.seriesId})}" class="text-sm text-ink-muted hover:text-ink hover:underline">Editar série</a>
+            </div>
         </div>
     </details>
 
     <!-- A capa provisória fica sempre por baixo: se a imagem faltar ou falhar, é ela que aparece.
          Os textos usam cqw (% da largura da capa) para encolher junto com ela na montagem das séries. -->
-    <div th:fragment="cover(book)" class="@container relative aspect-2/3 p-[6%] text-placeholder-ink"
-         th:classappend="${book.language.name() == 'PT'} ? 'bg-placeholder-pt' : 'bg-placeholder-en'">
+    <div th:fragment="cover(title, author, coverUrl, language)" class="@container relative aspect-2/3 p-[6%] text-placeholder-ink"
+         th:classappend="${language.name() == 'PT'} ? 'bg-placeholder-pt' : 'bg-placeholder-en'">
         <div aria-hidden="true" class="flex h-full flex-col items-center justify-center gap-[8cqw] border border-placeholder-ink/40 p-[6cqw] text-center">
-            <span class="line-clamp-5 font-title text-[10cqw] leading-snug font-medium wrap-anywhere" th:text="${book.title}">Título</span>
+            <span class="line-clamp-5 font-title text-[10cqw] leading-snug font-medium wrap-anywhere" th:text="${title}">Título</span>
             <span class="w-[18cqw] border-t border-placeholder-ink/60"></span>
-            <span th:if="${book.author}" class="line-clamp-2 text-[7cqw] wrap-anywhere" th:text="${book.author}">Autor</span>
+            <span th:if="${author}" class="line-clamp-2 text-[7cqw] wrap-anywhere" th:text="${author}">Autor</span>
         </div>
-        <img th:if="${book.coverUrl}" th:src="${book.coverUrl}" th:alt="|Capa de ${book.title}|"
+        <img th:if="${coverUrl}" th:src="${coverUrl}" th:alt="|Capa de ${title}|"
              loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"
              class="absolute inset-0 h-full w-full object-cover">
     </div>

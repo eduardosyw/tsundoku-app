@@ -23,6 +23,9 @@ public class Series {
 	@Column(nullable = false, length = 300)
 	private String name;
 
+	@Column(length = 1000)
+	private String coverUrl;
+
 	@CreationTimestamp
 	@Column(nullable = false, updatable = false)
 	private Instant createdAt;
@@ -44,6 +47,18 @@ public class Series {
 
 	public String getName() {
 		return name;
+	}
+
+	public void setName(String name) {
+		this.name = name;
+	}
+
+	public String getCoverUrl() {
+		return coverUrl;
+	}
+
+	public void setCoverUrl(String coverUrl) {
+		this.coverUrl = coverUrl;
 	}
 
 }

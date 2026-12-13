@@ -10,6 +10,7 @@ import org.springframework.web.client.RestClientException;
 
 import com.tsundoku.client.BookSearchClient;
 import com.tsundoku.client.BookSearchException;
+import com.tsundoku.client.CoverUrlSanitizer;
 import com.tsundoku.client.google.GoogleBooksResponse.Identifier;
 import com.tsundoku.client.google.GoogleBooksResponse.Volume;
 import com.tsundoku.client.google.GoogleBooksResponse.VolumeInfo;

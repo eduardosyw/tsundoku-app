@@ -60,6 +60,7 @@ class ShelfServiceTest {
 	@Test
 	void groupsVolumesOfTheSameSeriesKeepingTheOrder() {
 		Series series = new Series("Duna");
+		series.setCoverUrl("https://capas.example/duna.jpg");
 		ReflectionTestUtils.setField(series, "id", 1L);
 		Book first = volume("Duna", series, "1", ReadingStatus.LIDO);
 		Book second = volume("Messias de Duna", series, "2", ReadingStatus.QUERO_LER);
@@ -72,6 +73,7 @@ class ShelfServiceTest {
 		assertThat(section.entries()).extracting(ShelfEntry::isSeries).containsExactly(false, true, false);
 		ShelfEntry entry = section.entries().get(1);
 		assertThat(entry.seriesName()).isEqualTo("Duna");
+		assertThat(entry.seriesCoverUrl()).isEqualTo("https://capas.example/duna.jpg");
 		assertThat(entry.books()).extracting(BookCard::title).containsExactly("Duna", "Messias de Duna");
 		assertThat(entry.statusCounts()).isEqualTo(Map.of(ReadingStatus.LIDO, 1L, ReadingStatus.QUERO_LER, 1L));
 	}
