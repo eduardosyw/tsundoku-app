@@ -21,6 +21,7 @@ import com.tsundoku.client.BookSearchException;
 import com.tsundoku.client.IsbnSearchClient;
 import com.tsundoku.dto.BookForm;
 import com.tsundoku.dto.BookSearchResult;
+import com.tsundoku.model.Language;
 
 @ExtendWith(MockitoExtension.class)
 class BookSearchServiceTest {
@@ -131,6 +132,45 @@ class BookSearchServiceTest {
 		assertThat(second.getCoverUrl()).isNull();
 		verify(client, times(1)).searchByIsbn(any());
 		verify(secondClient, times(2)).searchByIsbn(any());
+	}
+
+	@Test
+	void suggestPrefersTheExactTitleWithCover() {
+		when(client.searchByTitle("sapiens")).thenReturn(List.of(found("Sapiens em quadrinhos", "Yuval Harari", Language.PT, "a"),
+				found("Sapiens", "Yuval Harari", Language.PT, null), found("Sapiens: Uma história", "Yuval Harari", Language.PT, "b")));
+
+		assertThat(service.suggest("sapiens", null, Language.PT)).get().extracting(BookSearchResult::coverUrl).isEqualTo("b");
+	}
+
+	@Test
+	void suggestRejectsAnotherAuthorLanguageOrTitle() {
+		when(client.searchByTitle("os demônios joe abercrombie")).thenReturn(List.of(
+				found("Os demônios", "Fiódor Dostoiévski", Language.PT, "a"),
+				found("Os demônios", "Joe Abercrombie", Language.EN, "b"),
+				found("Resumo de Os demônios", "Joe Abercrombie", Language.PT, "c")));
+
+		assertThat(service.suggest("os demônios", "joe abercrombie", Language.PT)).isEmpty();
+	}
+
+	@Test
+	void suggestAcceptsAbbreviatedAuthorAndUnknownLanguage() {
+		when(client.searchByTitle("Duna frank herbert")).thenReturn(List.of(found("Duna", "F. Herbert", null, "a")));
+
+		assertThat(service.suggest("Duna", "frank herbert", Language.PT)).isPresent();
+	}
+
+	@Test
+	void suggestLooksForTheCoverInTheOtherSourcesByIsbn() {
+		when(client.searchByTitle("1984")).thenReturn(List.of(found("1984", null, Language.PT, null)));
+		when(client.searchByIsbn(ISBN)).thenReturn(List.of());
+		when(secondClient.searchByIsbn(ISBN)).thenReturn(List.of(result("https://capas.example/1984.jpg")));
+
+		assertThat(service.suggest("1984", null, Language.PT)).get().extracting(BookSearchResult::coverUrl)
+				.isEqualTo("https://capas.example/1984.jpg");
+	}
+
+	private BookSearchResult found(String title, String author, Language language, String coverUrl) {
+		return new BookSearchResult(title, author, ISBN, coverUrl, null, language);
 	}
 
 	private BookForm book(String isbn, String coverUrl) {

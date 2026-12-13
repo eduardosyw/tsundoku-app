@@ -25,6 +25,11 @@ final class Titles {
 		return a.equals(b) || a.equals(withoutSubtitle(second)) || b.equals(withoutSubtitle(first));
 	}
 
+	/** Para achar "Sapiens: Uma breve história da humanidade" digitando só "sapiens uma breve história". */
+	static boolean startsWith(String title, String beginning) {
+		return (normalize(title) + " ").startsWith(normalize(beginning) + " ");
+	}
+
 	private static String withoutSubtitle(String title) {
 		return normalize(title.split(":|\\s[-–—]\\s", 2)[0]);
 	}

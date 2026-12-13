@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.tsundoku.dto.BookForm;
+import com.tsundoku.dto.BookSearchResult;
 import com.tsundoku.dto.ImportForm;
 import com.tsundoku.dto.ImportItem;
 import com.tsundoku.dto.ImportSeries;
@@ -43,11 +44,32 @@ public class ImportService {
 				form.getSeries().add(toSeries(entry, seriesNames));
 				continue;
 			}
-			ImportItem item = toItem(entry);
+			ImportItem item = new ImportItem();
+			item.setLine(entry.line());
+			item.setBook(toBook(entry));
 			markIfRepeated(item, shelf, form.getItems());
 			form.getItems().add(item);
 		}
 		return form;
+	}
+
+	/** Completa o livro com a edição encontrada e confere de novo se ele já está na estante, agora também pelo ISBN. */
+	public void applySuggestion(ImportItem item, BookSearchResult suggestion) {
+		BookForm book = item.getBook();
+		book.setTitle(suggestion.title());
+		if (suggestion.author() != null) {
+			book.setAuthor(suggestion.author());
+		}
+		book.setIsbn(suggestion.isbn());
+		book.setCoverUrl(suggestion.coverUrl());
+		book.setPageCount(suggestion.pageCount());
+		markIfRepeated(item, bookRepository.findForShelf(null), List.of());
+	}
+
+	/** Descarta a sugestão: o livro volta a ser o que estava escrito na lista, no idioma escolhido na prévia. */
+	public void restoreOriginal(ImportItem item) {
+		item.setBook(toBook(BookListParser.parseLine(item.getLine(), item.getBook().getLanguage())));
+		markIfRepeated(item, bookRepository.findForShelf(null), List.of());
 	}
 
 	/**
@@ -73,16 +95,12 @@ public class ImportService {
 		return saved;
 	}
 
-	private ImportItem toItem(Entry entry) {
+	private BookForm toBook(Entry entry) {
 		BookForm book = new BookForm();
 		book.setTitle(entry.title());
 		book.setAuthor(entry.author());
 		book.setLanguage(entry.language());
-
-		ImportItem item = new ImportItem();
-		item.setLine(entry.line());
-		item.setBook(book);
-		return item;
+		return book;
 	}
 
 	private ImportSeries toSeries(Entry entry, List<String> seriesNames) {
@@ -95,12 +113,14 @@ public class ImportService {
 		return series;
 	}
 
-	/** Compara pelo título porque a lista não tem ISBN. O mesmo livro em outro idioma não conta como repetido. */
+	/** Desmarca o livro repetido. O mesmo título em outro idioma não conta, mas o mesmo ISBN sempre conta. */
 	private void markIfRepeated(ImportItem item, List<Book> shelf, List<ImportItem> previousItems) {
 		BookForm book = item.getBook();
+		item.setNotice(null);
 		shelf.stream()
-				.filter(other -> other.getLanguage() == book.getLanguage())
-				.filter(other -> Titles.areSame(other.getTitle(), book.getTitle()))
+				.filter(other -> (other.getLanguage() == book.getLanguage()
+						&& Titles.areSame(other.getTitle(), book.getTitle()))
+						|| (book.getIsbn() != null && book.getIsbn().equals(other.getIsbn())))
 				.findFirst()
 				.ifPresentOrElse(
 						other -> uncheck(item, "Já está na estante: “" + other.getTitle() + "” ("

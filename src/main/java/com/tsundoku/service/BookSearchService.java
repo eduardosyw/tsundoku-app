@@ -1,8 +1,10 @@
 package com.tsundoku.service;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,6 +15,7 @@ import com.tsundoku.client.BookSearchException;
 import com.tsundoku.client.IsbnSearchClient;
 import com.tsundoku.dto.BookForm;
 import com.tsundoku.dto.BookSearchResult;
+import com.tsundoku.model.Language;
 
 @Service
 public class BookSearchService {
@@ -56,6 +59,41 @@ public class BookSearchService {
 			throw failure;
 		}
 		return List.of();
+	}
+
+	/**
+	 * Escolhe uma edição para um livro conhecido só pelo título. É exigente porque a escolha é automática: título,
+	 * idioma e autor precisam bater. Entre as edições que servem, prefere o título exato e, depois, a que tem capa.
+	 * @param author pode ser nulo
+	 */
+	public Optional<BookSearchResult> suggest(String title, String author, Language language) {
+		String query = author == null ? title : title + " " + author;
+		return titleClient.searchByTitle(query).stream()
+				.filter(result -> result.language() == null || result.language() == language)
+				.filter(result -> Titles.areSame(result.title(), title) || Titles.startsWith(result.title(), title))
+				.filter(result -> isSameAuthor(result.author(), author))
+				.sorted(Comparator.comparing((BookSearchResult result) -> !Titles.areSame(result.title(), title))
+						.thenComparing(result -> result.coverUrl() == null))
+				.findFirst()
+				.map(this::withCover);
+	}
+
+	/** Compara pelo último sobrenome, porque o primeiro nome costuma vir abreviado. Sem um dos autores, aceita. */
+	private boolean isSameAuthor(String found, String typed) {
+		if (found == null || typed == null) {
+			return true;
+		}
+		String[] names = Titles.normalize(typed).split(" ");
+		return List.of(Titles.normalize(found).split(" ")).contains(names[names.length - 1]);
+	}
+
+	private BookSearchResult withCover(BookSearchResult result) {
+		if (result.coverUrl() != null || result.isbn() == null) {
+			return result;
+		}
+		String coverUrl = findCover(result.isbn(), new ArrayList<>(isbnClients));
+		return new BookSearchResult(result.title(), result.author(), result.isbn(), coverUrl, result.pageCount(),
+				result.language());
 	}
 
 	/**

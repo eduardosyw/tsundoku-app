@@ -13,6 +13,17 @@ public class ImportItem {
 	/** Aviso exibido junto do livro, como o de que ele já está na estante. */
 	private String notice;
 
+	/** Indica se o livro tem dados que vieram da busca, e não da lista. */
+	public boolean hasSuggestion() {
+		return book.getIsbn() != null || book.getCoverUrl() != null || book.getPageCount() != null;
+	}
+
+	public void clearSuggestion() {
+		book.setIsbn(null);
+		book.setCoverUrl(null);
+		book.setPageCount(null);
+	}
+
 	public boolean isSelected() {
 		return selected;
 	}

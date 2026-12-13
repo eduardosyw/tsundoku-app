@@ -8,14 +8,18 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.Validator;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.tsundoku.client.BookSearchException;
+import com.tsundoku.dto.BookForm;
 import com.tsundoku.dto.ImportForm;
 import com.tsundoku.dto.ImportItem;
 import com.tsundoku.model.Language;
+import com.tsundoku.service.BookSearchService;
 import com.tsundoku.service.FieldConflictException;
 import com.tsundoku.service.ImportService;
 
@@ -28,15 +32,21 @@ public class ImportController {
 
 	private static final String PREVIEW_VIEW = "import/preview";
 
+	/** Só um livro da prévia, que o HTMX troca sem mexer nos outros. */
+	private static final String ITEM_VIEW = "import/item-update";
+
 	/** O server.tomcat.max-parameter-count precisa acompanhar este valor: cada livro da prévia tem cerca de 10 campos. */
 	static final int MAX_LINES = 500;
 
 	private final ImportService importService;
 
+	private final BookSearchService bookSearchService;
+
 	private final Validator validator;
 
-	public ImportController(ImportService importService, Validator mvcValidator) {
+	public ImportController(ImportService importService, BookSearchService bookSearchService, Validator mvcValidator) {
 		this.importService = importService;
+		this.bookSearchService = bookSearchService;
 		this.validator = mvcValidator;
 	}
 
@@ -61,7 +71,39 @@ public class ImportController {
 			return PASTE_VIEW;
 		}
 		model.addAttribute("importForm", form);
+		model.addAttribute("autoSearch", true);
 		return PREVIEW_VIEW;
+	}
+
+	/** A prévia chama este endereço para cada livro, um por vez, para uma lista longa não travar a tela. */
+	@GetMapping("/items/{index}/suggestion")
+	public String suggest(@PathVariable("index") int index, @ModelAttribute("importForm") ImportForm form,
+			BindingResult result) {
+		ImportItem item = form.getItems().get(index);
+		BookForm book = item.getBook();
+		if (book.getTitle() == null) {
+			item.setNotice("Digite o título para buscar.");
+			return ITEM_VIEW;
+		}
+		try {
+			bookSearchService.suggest(book.getTitle(), book.getAuthor(), book.getLanguage()).ifPresentOrElse(
+					suggestion -> importService.applySuggestion(item, suggestion),
+					() -> {
+						item.clearSuggestion();
+						item.setNotice("Não encontrei este título. Corrija e busque de novo, ou importe sem capa.");
+					});
+		}
+		catch (BookSearchException ex) {
+			item.setNotice("A busca não respondeu. Tente de novo em instantes ou importe sem capa.");
+		}
+		return ITEM_VIEW;
+	}
+
+	@GetMapping("/items/{index}/original")
+	public String restoreOriginal(@PathVariable("index") int index, @ModelAttribute("importForm") ImportForm form,
+			BindingResult result) {
+		importService.restoreOriginal(form.getItems().get(index));
+		return ITEM_VIEW;
 	}
 
 	@PostMapping

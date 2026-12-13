@@ -3,6 +3,7 @@ package com.tsundoku.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.assertArg;
 import static org.mockito.Mockito.never;
@@ -17,6 +18,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.Optional;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -25,10 +28,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import com.tsundoku.client.BookSearchException;
+import com.tsundoku.dto.BookSearchResult;
 import com.tsundoku.dto.ImportForm;
 import com.tsundoku.dto.ImportItem;
 import com.tsundoku.dto.ImportSeries;
 import com.tsundoku.model.Language;
+import com.tsundoku.service.BookSearchService;
 import com.tsundoku.service.FieldConflictException;
 import com.tsundoku.service.ImportService;
 
@@ -41,6 +47,41 @@ class ImportControllerTest {
 
 	@MockitoBean
 	private ImportService importService;
+
+	@MockitoBean
+	private BookSearchService bookSearchService;
+
+	@Test
+	void suggestionReturnsOnlyTheRequestedLine() throws Exception {
+		BookSearchResult found = new BookSearchResult("Duna", "Frank Herbert", null, null, 680, Language.PT);
+		when(bookSearchService.suggest("duna", null, Language.PT)).thenReturn(Optional.of(found));
+
+		mockMvc.perform(get("/import/items/3/suggestion").param("items[3].selected", "true")
+				.param("items[3].book.title", "duna").param("items[3].book.language", "PT"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(allOf(containsString("name=\"items[3].book.title\""),
+						not(containsString("items[0]")), not(containsString("data-pending")), not(containsString("<html")))));
+
+		verify(importService).applySuggestion(any(), assertArg(result -> assertThat(result).isEqualTo(found)));
+	}
+
+	@Test
+	void suggestionDiscardsThePreviousOneWhenNothingIsFound() throws Exception {
+		when(bookSearchService.suggest(any(), any(), any())).thenReturn(Optional.empty());
+
+		mockMvc.perform(get("/import/items/0/suggestion").param("items[0].book.title", "xyz")
+				.param("items[0].book.isbn", "9788576573135"))
+				.andExpect(content().string(allOf(containsString("encontrei este t"), not(containsString("9788576573135")))));
+	}
+
+	@Test
+	void suggestionExplainsWhenTheSearchIsUnavailable() throws Exception {
+		when(bookSearchService.suggest(any(), any(), any())).thenThrow(new BookSearchException("fora do ar", null));
+
+		mockMvc.perform(get("/import/items/0/suggestion").param("items[0].book.title", "duna"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString(">A busca não respondeu")));
+	}
 
 	@Test
 	void previewShowsEditableBooksAndLinksToTheSeriesForm() throws Exception {

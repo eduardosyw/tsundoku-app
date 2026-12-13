@@ -15,6 +15,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.tsundoku.dto.BookSearchResult;
 import com.tsundoku.dto.ImportForm;
 import com.tsundoku.dto.ImportItem;
 import com.tsundoku.dto.ImportSeries;
@@ -70,6 +71,40 @@ class ImportServiceTest {
 		assertThat(form.getItems()).isEmpty();
 		assertThat(form.getSeries()).extracting(ImportSeries::isOnShelf).containsExactly(true, false);
 		assertThat(form.getSeries().getLast().getVolumeCount()).isEqualTo(4);
+	}
+
+	@Test
+	void applySuggestionCompletesTheBookAndCanBeUndone() {
+		ImportItem item = service.preview("os demônios - joe abercrombie", Language.PT).getItems().getFirst();
+
+		service.applySuggestion(item, new BookSearchResult("Os demônios", "Joe Abercrombie", "9788576578383",
+				"https://capas.example/1.jpg", 600, Language.PT));
+
+		assertThat(item.getBook().getTitle()).isEqualTo("Os demônios");
+		assertThat(item.getBook().getCoverUrl()).isEqualTo("https://capas.example/1.jpg");
+		assertThat(item.hasSuggestion()).isTrue();
+
+		service.restoreOriginal(item);
+
+		assertThat(item.getBook().getTitle()).isEqualTo("os demônios");
+		assertThat(item.getBook().getAuthor()).isEqualTo("joe abercrombie");
+		assertThat(item.hasSuggestion()).isFalse();
+	}
+
+	@Test
+	void applySuggestionUnchecksBookWhoseIsbnIsOnTheShelf() {
+		ImportItem item = service.preview("the fear of the wise man", Language.PT).getItems().getFirst();
+		Book onShelf = new Book();
+		onShelf.setTitle("O temor do sábio");
+		onShelf.setIsbn("9788580410327");
+		onShelf.setLanguage(Language.PT);
+		onShelf.setStatus(ReadingStatus.LIDO);
+		when(bookRepository.findForShelf(null)).thenReturn(List.of(onShelf));
+
+		service.applySuggestion(item, new BookSearchResult("Temor do Sabio", null, "9788580410327", null, null, null));
+
+		assertThat(item.isSelected()).isFalse();
+		assertThat(item.getNotice()).contains("O temor do sábio");
 	}
 
 	@Test

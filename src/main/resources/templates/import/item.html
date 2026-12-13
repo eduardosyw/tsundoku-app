@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <!-- Um livro da prévia. Com autoSearch, ele busca a própria sugestão assim que aparece na tela -->
+    <fieldset th:fragment="item(index, autoSearch)" th:object="${importForm}"
+              th:with="path=|items[${index}]|, item=*{items[__${index}__]}"
+              class="mb-4 flex items-start gap-4 rounded-lg border border-line bg-surface p-5 has-[[type=checkbox]:not(:checked)]:opacity-60">
+        <legend class="sr-only" th:text="${item.line}">Linha da lista</legend>
+        <input type="checkbox" th:field="*{__${path}__.selected}" aria-label="Importar este livro" class="mt-9 size-4 shrink-0 cursor-pointer accent-accent">
+        <div class="relative aspect-2/3 w-20 shrink-0 overflow-hidden rounded-sm border border-line bg-paper">
+            <img th:if="${item.book.coverUrl}" th:src="${item.book.coverUrl}" alt="Capa sugerida" referrerpolicy="no-referrer"
+                 onerror="this.remove()" class="absolute inset-0 h-full w-full object-cover">
+        </div>
+
+        <div class="min-w-0 grow">
+            <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-[1fr_1fr_9rem]">
+                <div th:replace="~{fragments/fields :: inputField(path=${path + '.book.title'}, label='Título', required=true)}"></div>
+                <div th:replace="~{fragments/fields :: inputField(path=${path + '.book.author'}, label='Autor')}"></div>
+                <div th:replace="~{fragments/fields :: selectField(path=${path + '.book.language'}, label='Idioma', options=${languages})}"></div>
+            </div>
+            <input type="hidden" th:field="*{__${path}__.line}">
+            <input type="hidden" th:field="*{__${path}__.notice}">
+            <input type="hidden" th:field="*{__${path}__.book.isbn}">
+            <input type="hidden" th:field="*{__${path}__.book.coverUrl}">
+            <input type="hidden" th:field="*{__${path}__.book.pageCount}">
+
+            <p class="mt-3 text-sm text-ink-muted wrap-anywhere *:not-first:before:content-['·_']">
+                <span>Na lista: <span th:text="${item.line}">dom casmurro</span></span>
+                <span th:if="${item.book.pageCount}" th:text="|${item.book.pageCount} páginas|">300 páginas</span>
+                <span th:if="${item.book.isbn}" th:text="|ISBN ${item.book.isbn}|">ISBN</span>
+            </p>
+            <p th:if="${item.notice}" th:text="${item.notice}" class="mt-1 text-sm text-accent">Aviso</p>
+            <p th:if="${#fields.hasErrors('__${path}__.book.isbn')}" th:errors="*{__${path}__.book.isbn}" class="field-error"></p>
+            <p th:if="${#fields.hasErrors('__${path}__.book.coverUrl')}" th:errors="*{__${path}__.book.coverUrl}" class="field-error"></p>
+
+            <!-- A fila do hx-sync faz uma busca automática por vez, para não passar do limite por minuto do Google -->
+            <p th:if="${autoSearch and item.selected}" th:attr="hx-get=@{/import/items/{index}/suggestion(index=${index})}"
+               hx-trigger="load" hx-sync="#import-form:queue all" data-pending class="mt-2 text-sm text-ink-muted">Buscando sugestão…</p>
+            <div th:unless="${autoSearch and item.selected}" class="mt-2 flex gap-5 text-sm text-ink-muted">
+                <button type="button" th:attr="hx-get=@{/import/items/{index}/suggestion(index=${index})}"
+                        class="cursor-pointer hover:text-ink hover:underline">Buscar sugestão</button>
+                <button type="button" th:if="${item.hasSuggestion()}" th:attr="hx-get=@{/import/items/{index}/original(index=${index})}"
+                        class="cursor-pointer hover:text-ink hover:underline">Desfazer sugestão</button>
+            </div>
+        </div>
+    </fieldset>
+</body>
+</html>
