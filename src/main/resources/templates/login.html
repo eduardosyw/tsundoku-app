@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Entrar', ~{::#content})}">
+<body>
+    <div id="content" class="mx-auto max-w-sm py-10">
+        <h1 class="text-center text-3xl font-semibold">Entrar</h1>
+
+        <form th:action="@{/login}" method="post" class="mt-8 rounded-lg border border-line bg-surface p-6">
+            <p th:if="${param.error}" role="alert" class="mb-5 text-sm text-accent">Usuário ou senha incorretos.</p>
+            <p th:if="${param.logout}" role="status" class="mb-5 text-sm text-ink-muted">Você saiu da sua estante.</p>
+
+            <label for="username" class="field-label">Usuário</label>
+            <input type="text" id="username" name="username" required autofocus autocomplete="username" class="field-input">
+
+            <label for="password" class="field-label mt-5">Senha</label>
+            <input type="password" id="password" name="password" required autocomplete="current-password" class="field-input">
+
+            <button type="submit" class="btn-primary mt-6 w-full">Entrar</button>
+        </form>
+    </div>
+</body>
+</html>

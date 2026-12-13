@@ -13,6 +13,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -23,6 +24,7 @@ import com.tsundoku.model.ReadingStatus;
 import com.tsundoku.service.HistoryService;
 
 @WebMvcTest(HistoryController.class)
+@WithMockUser
 class HistoryControllerTest {
 
 	@Autowired

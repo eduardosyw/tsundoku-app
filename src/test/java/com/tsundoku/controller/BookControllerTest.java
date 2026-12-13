@@ -11,6 +11,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -43,6 +45,7 @@ import com.tsundoku.service.SeriesService;
 import com.tsundoku.service.ShelfService;
 
 @WebMvcTest(BookController.class)
+@WithMockUser
 class BookControllerTest {
 
 	@Autowired
@@ -129,8 +132,8 @@ class BookControllerTest {
 
 	@Test
 	void deleteGoesBackToTheSameTab() throws Exception {
-		mockMvc.perform(post("/books/7/delete").param("filter", "LIDO")).andExpect(redirectedUrl("/?status=LIDO"));
-		mockMvc.perform(post("/books/8/delete").param("filter", "")).andExpect(redirectedUrl("/books"));
+		mockMvc.perform(post("/books/7/delete").with(csrf()).param("filter", "LIDO")).andExpect(redirectedUrl("/?status=LIDO"));
+		mockMvc.perform(post("/books/8/delete").with(csrf()).param("filter", "")).andExpect(redirectedUrl("/books"));
 
 		verify(bookService).delete(7L);
 		verify(bookService).delete(8L);
@@ -138,7 +141,7 @@ class BookControllerTest {
 
 	@Test
 	void createSavesAndRedirects() throws Exception {
-		mockMvc.perform(post("/books").param("title", "Dom Casmurro").param("language", "PT").param("status", "LIDO"))
+		mockMvc.perform(post("/books").with(csrf()).param("title", "Dom Casmurro").param("language", "PT").param("status", "LIDO"))
 				.andExpect(redirectedUrl("/?status=LIDO"));
 
 		InOrder order = inOrder(bookSearchService, bookService);
@@ -148,7 +151,7 @@ class BookControllerTest {
 
 	@Test
 	void createReturnsFormWithErrorsWhenInvalid() throws Exception {
-		mockMvc.perform(post("/books").param("title", "  ").param("isbn", "123").param("pageCount", "abc")
+		mockMvc.perform(post("/books").with(csrf()).param("title", "  ").param("isbn", "123").param("pageCount", "abc")
 				.param("coverUrl", "javascript:alert(1)").param("rating", "6"))
 				.andExpect(status().isOk())
 				.andExpect(model().attributeHasFieldErrors("bookForm", "title", "isbn", "pageCount", "coverUrl", "rating"))
@@ -162,7 +165,7 @@ class BookControllerTest {
 	void createShowsDuplicateIsbnOnField() throws Exception {
 		when(bookService.create(any())).thenThrow(new FieldConflictException("isbn", "Já existe um livro com este ISBN"));
 
-		mockMvc.perform(post("/books").param("title", "1984").param("isbn", "978-85-359-1484-9"))
+		mockMvc.perform(post("/books").with(csrf()).param("title", "1984").param("isbn", "978-85-359-1484-9"))
 				.andExpect(status().isOk())
 				.andExpect(content().string(containsString("Já existe um livro com este ISBN")));
 	}
@@ -190,7 +193,7 @@ class BookControllerTest {
 
 	@Test
 	void updateSavesAndRedirects() throws Exception {
-		mockMvc.perform(post("/books/1").param("title", "Dom Casmurro"))
+		mockMvc.perform(post("/books/1").with(csrf()).param("title", "Dom Casmurro"))
 				.andExpect(redirectedUrl("/?status=QUERO_LER"));
 
 		verify(bookService).update(eq(1L), any());
@@ -210,7 +213,7 @@ class BookControllerTest {
 		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", List.of(card(null)));
 		when(shelfService.findSections(ReadingStatus.QUERO_LER)).thenReturn(shelf(series));
 
-		mockMvc.perform(post("/books/7/status").param("status", "LENDO").param("filter", "QUERO_LER")
+		mockMvc.perform(post("/books/7/status").with(csrf()).param("status", "LENDO").param("filter", "QUERO_LER")
 				.param("openSeries", "3-PT"))
 				.andExpect(status().isOk())
 				.andExpect(content().string(allOf(containsString("id=\"shelf\""), containsString("open=\"open\""),
@@ -227,7 +230,7 @@ class BookControllerTest {
 		book.setRating(4);
 		when(bookService.findForm(7L)).thenReturn(book);
 
-		mockMvc.perform(post("/books/7/status").param("status", "LIDO").param("filter", ""))
+		mockMvc.perform(post("/books/7/status").with(csrf()).param("status", "LIDO").param("filter", ""))
 				.andExpect(status().isOk())
 				.andExpect(content().string(allOf(containsString("showModal"), containsString("Dom Casmurro"),
 						containsString("hx-post=\"/books/7/finish\""), containsString("value=\"2024-05-10\""),
@@ -238,7 +241,7 @@ class BookControllerTest {
 
 	@Test
 	void finishAcceptsBlankDateAndRating() throws Exception {
-		mockMvc.perform(post("/books/7/finish").param("finishedOn", "").param("rating", ""))
+		mockMvc.perform(post("/books/7/finish").with(csrf()).param("finishedOn", "").param("rating", ""))
 				.andExpect(status().isOk())
 				.andExpect(content().string(not(containsString("showModal"))));
 
@@ -254,7 +257,7 @@ class BookControllerTest {
 		book.setTitle("Dom Casmurro");
 		when(bookService.findForm(7L)).thenReturn(book);
 
-		mockMvc.perform(post("/books/7/finish").param("finishedOn", "2999-01-01"))
+		mockMvc.perform(post("/books/7/finish").with(csrf()).param("finishedOn", "2999-01-01"))
 				.andExpect(status().isOk())
 				.andExpect(content().string(allOf(containsString("showModal"),
 						containsString("A data não pode estar no futuro"))));

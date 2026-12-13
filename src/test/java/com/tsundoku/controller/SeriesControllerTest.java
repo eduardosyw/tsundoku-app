@@ -8,6 +8,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -20,6 +21,7 @@ import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -31,6 +33,7 @@ import com.tsundoku.service.SeriesNotFoundException;
 import com.tsundoku.service.SeriesService;
 
 @WebMvcTest(SeriesController.class)
+@WithMockUser
 class SeriesControllerTest {
 
 	@Autowired
@@ -44,7 +47,7 @@ class SeriesControllerTest {
 
 	@Test
 	void createSavesAndRedirects() throws Exception {
-		mockMvc.perform(post("/series").param("name", "Duna").param("language", "PT")
+		mockMvc.perform(post("/series").with(csrf()).param("name", "Duna").param("language", "PT")
 				.param("volumes[0].title", "Duna").param("volumes[0].volumeNumber", "1"))
 				.andExpect(redirectedUrl("/books"));
 
@@ -54,7 +57,7 @@ class SeriesControllerTest {
 
 	@Test
 	void createShowsErrorsOfTheSeriesAndOfEachVolume() throws Exception {
-		mockMvc.perform(post("/series").param("name", " ").param("volumes[0].title", "Duna")
+		mockMvc.perform(post("/series").with(csrf()).param("name", " ").param("volumes[0].title", "Duna")
 				.param("volumes[1].title", "").param("volumes[1].volumeNumber", "1.25"))
 				.andExpect(status().isOk())
 				.andExpect(model().attributeHasFieldErrors("seriesForm", "name", "volumes[1].title",
@@ -67,7 +70,7 @@ class SeriesControllerTest {
 
 	@Test
 	void createRequiresAtLeastOneVolume() throws Exception {
-		mockMvc.perform(post("/series").param("name", "Duna"))
+		mockMvc.perform(post("/series").with(csrf()).param("name", "Duna"))
 				.andExpect(content().string(containsString("Adicione pelo menos um volume")));
 	}
 
@@ -76,7 +79,7 @@ class SeriesControllerTest {
 		doThrow(new FieldConflictException("volumes[0].isbn", "Já existe um livro com este ISBN")).when(seriesService)
 				.create(any());
 
-		mockMvc.perform(post("/series").param("name", "Duna").param("volumes[0].title", "Duna")
+		mockMvc.perform(post("/series").with(csrf()).param("name", "Duna").param("volumes[0].title", "Duna")
 				.param("volumes[0].isbn", "9788576573135"))
 				.andExpect(status().isOk())
 				.andExpect(content().string(containsString("Já existe um livro com este ISBN")));
@@ -84,7 +87,7 @@ class SeriesControllerTest {
 
 	@Test
 	void removeVolumeRowKeepsTheOthersAndReturnsOnlyTheFragment() throws Exception {
-		mockMvc.perform(post("/series/new/volumes/0/remove").param("volumes[0].title", "Primeiro")
+		mockMvc.perform(post("/series/new/volumes/0/remove").with(csrf()).param("volumes[0].title", "Primeiro")
 				.param("volumes[1].title", "Segundo"))
 				.andExpect(status().isOk())
 				.andExpect(content().string(allOf(containsString("name=\"volumes[0].title\" value=\"Segundo\""),

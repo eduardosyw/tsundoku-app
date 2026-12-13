@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)">
+<!-- O hx-headers vale para a página toda: é o token CSRF que o HTMX envia em cada ação -->
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)"
+      th:attr="hx-headers=|{&quot;${_csrf.headerName}&quot;: &quot;${_csrf.token}&quot;}|">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -75,10 +77,13 @@
     <header class="border-b border-line bg-surface">
         <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
             <a th:href="@{/}" class="font-title text-2xl font-semibold text-ink hover:text-accent">Tsundoku</a>
-            <nav class="flex items-center gap-7 text-sm font-medium">
+            <nav th:unless="${hideMenu}" class="flex items-center gap-7 text-sm font-medium">
                 <a th:href="@{/}" class="text-ink-muted hover:text-ink">Estante</a>
                 <a th:href="@{/history}" class="text-ink-muted hover:text-ink">Histórico</a>
                 <a th:href="@{/books/new}" class="btn-primary">Adicionar livro</a>
+                <form th:action="@{/logout}" method="post">
+                    <button type="submit" class="cursor-pointer text-ink-muted hover:text-ink">Sair</button>
+                </form>
             </nav>
         </div>
     </header>
