@@ -14,7 +14,7 @@ Estante virtual e lista de desejos para uso pessoal, feita para substituir uma l
 - **Séries:** cadastro de vários volumes de uma vez, agrupados na estante com as capas em cascata.
 - **Histórico de leitura** por ano, com data de conclusão e nota opcionais.
 - **Link para a Amazon Brasil** em cada livro, pelo ISBN ou por título e autor.
-- **Login** de usuário único.
+- **Login** de usuário único, lembrado por 1 ano.
 
 ## Tecnologias
 
@@ -36,6 +36,8 @@ src/main/java/com/tsundoku
 ├── dto          dados de formulários e de telas
 ├── client       fontes externas: Google Books e Open Library
 └── config       segurança e clientes HTTP
+
+scripts          atalho do Windows para usar o site sem terminal
 ```
 
 ## Decisões de projeto
@@ -67,7 +69,21 @@ Você precisa do Java 21 e do PostgreSQL instalados.
 
    No PowerShell, use `.\mvnw spring-boot:run`.
 
+### Atalho no Windows
+
+Para usar o site no dia a dia sem abrir o terminal, crie um atalho na área de trabalho:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\instalar.ps1
+```
+
+O atalho inicia o site em segundo plano, se ele ainda não estiver no ar, e abre o navegador. Rode o mesmo comando de novo para atualizar a versão instalada, e `scripts\parar.ps1` para encerrar o site.
+
+### Configurações opcionais
+
 A chave da Google Books API é opcional. Sem ela, o Google pode recusar buscas por limite de uso. A Open Library não exige chave.
+
+Para o login continuar valendo depois que o site reinicia, defina também `tsundoku.remember-me.key`.
 
 ## Testes
 

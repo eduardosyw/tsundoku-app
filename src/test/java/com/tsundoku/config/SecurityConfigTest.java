@@ -1,5 +1,6 @@
 package com.tsundoku.config;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -12,6 +13,7 @@ import static org.springframework.security.test.web.servlet.response.SecurityMoc
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -20,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -31,6 +34,8 @@ import com.tsundoku.service.BookService;
 import com.tsundoku.service.SeriesService;
 import com.tsundoku.service.ShelfService;
 
+import jakarta.servlet.http.Cookie;
+
 @WebMvcTest(controllers = { LoginController.class, BookController.class },
 		properties = { "spring.security.user.name=leitor", "spring.security.user.password=senha-de-teste" })
 @Import(SecurityConfig.class)
@@ -38,6 +43,9 @@ class SecurityConfigTest {
 
 	@Autowired
 	private MockMvc mockMvc;
+
+	@Autowired
+	private UserDetailsService users;
 
 	@MockitoBean
 	private BookService bookService;
@@ -76,6 +84,24 @@ class SecurityConfigTest {
 		mockMvc.perform(formLogin().user("leitor").password("errada"))
 				.andExpect(unauthenticated())
 				.andExpect(redirectedUrl("/login?error"));
+	}
+
+	@Test
+	void loginIsRememberedForOneYearEvenWithoutASession() throws Exception {
+		String passwordBeforeLogin = users.loadUserByUsername("leitor").getPassword();
+
+		Cookie remembered = mockMvc.perform(formLogin().user("leitor").password("senha-de-teste"))
+				.andExpect(cookie().maxAge("remember-me", 365 * 24 * 60 * 60))
+				.andReturn().getResponse().getCookie("remember-me");
+
+		mockMvc.perform(get("/").cookie(remembered)).andExpect(authenticated().withUsername("leitor"));
+		// A senha faz parte da assinatura do cookie: se mudasse em memória, ele não valeria depois de reiniciar
+		assertThat(users.loadUserByUsername("leitor").getPassword()).isEqualTo(passwordBeforeLogin);
+	}
+
+	@Test
+	void logoutForgetsTheLogin() throws Exception {
+		mockMvc.perform(logout()).andExpect(cookie().maxAge("remember-me", 0));
 	}
 
 	@Test
