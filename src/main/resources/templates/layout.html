@@ -90,7 +90,8 @@
         </div>
     </header>
 
-    <main class="mx-auto max-w-6xl px-6 py-10">
+    <!-- O HTMX insere o trecho novo antes de tirar o antigo. Sem o overflow-anchor, o navegador acompanharia o antigo e a página pularia para o fim -->
+    <main class="mx-auto max-w-6xl px-6 py-10 [overflow-anchor:none]">
         <th:block th:replace="${content}"></th:block>
     </main>
 </body>
