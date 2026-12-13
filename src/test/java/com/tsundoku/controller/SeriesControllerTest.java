@@ -25,6 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.tsundoku.dto.BookForm;
 import com.tsundoku.model.Language;
+import com.tsundoku.service.BookSearchService;
 import com.tsundoku.service.FieldConflictException;
 import com.tsundoku.service.SeriesNotFoundException;
 import com.tsundoku.service.SeriesService;
@@ -38,12 +39,16 @@ class SeriesControllerTest {
 	@MockitoBean
 	private SeriesService seriesService;
 
+	@MockitoBean
+	private BookSearchService bookSearchService;
+
 	@Test
 	void createSavesAndRedirects() throws Exception {
 		mockMvc.perform(post("/series").param("name", "Duna").param("language", "PT")
 				.param("volumes[0].title", "Duna").param("volumes[0].volumeNumber", "1"))
 				.andExpect(redirectedUrl("/"));
 
+		verify(bookSearchService).fillMissingCovers(any());
 		verify(seriesService).create(any());
 	}
 

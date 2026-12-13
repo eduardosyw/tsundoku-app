@@ -4,3 +4,6 @@
 spring.datasource.url=jdbc:postgresql://localhost:5432/tsundoku
 spring.datasource.username=postgres
 spring.datasource.password=
+
+# Opcional: chave da Google Books API. Sem ela, a busca pode ser recusada por limite de uso.
+tsundoku.google-books.api-key=

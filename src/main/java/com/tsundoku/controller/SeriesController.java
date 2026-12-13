@@ -13,6 +13,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.tsundoku.dto.SeriesForm;
 import com.tsundoku.model.Language;
+import com.tsundoku.service.BookSearchService;
 import com.tsundoku.service.FieldConflictException;
 import com.tsundoku.service.SeriesService;
 
@@ -31,8 +32,11 @@ public class SeriesController {
 
 	private final SeriesService seriesService;
 
-	public SeriesController(SeriesService seriesService) {
+	private final BookSearchService bookSearchService;
+
+	public SeriesController(SeriesService seriesService, BookSearchService bookSearchService) {
 		this.seriesService = seriesService;
+		this.bookSearchService = bookSearchService;
 	}
 
 	@GetMapping("/new")
@@ -51,6 +55,7 @@ public class SeriesController {
 		if (result.hasErrors()) {
 			return FORM_VIEW;
 		}
+		bookSearchService.fillMissingCovers(form.getVolumes());
 		try {
 			seriesService.create(form);
 		}

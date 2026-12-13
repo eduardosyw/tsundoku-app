@@ -16,6 +16,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.tsundoku.dto.BookForm;
 import com.tsundoku.dto.FinishReadingForm;
 import com.tsundoku.model.ReadingStatus;
+import com.tsundoku.service.BookSearchService;
 import com.tsundoku.service.BookService;
 import com.tsundoku.service.FieldConflictException;
 import com.tsundoku.service.SeriesService;
@@ -37,10 +38,14 @@ public class BookController {
 
 	private final ShelfService shelfService;
 
-	public BookController(BookService bookService, SeriesService seriesService, ShelfService shelfService) {
+	private final BookSearchService bookSearchService;
+
+	public BookController(BookService bookService, SeriesService seriesService, ShelfService shelfService,
+			BookSearchService bookSearchService) {
 		this.bookService = bookService;
 		this.seriesService = seriesService;
 		this.shelfService = shelfService;
+		this.bookSearchService = bookSearchService;
 	}
 
 	/** Séries sugeridas no campo "Série" do formulário. */
@@ -67,6 +72,7 @@ public class BookController {
 		if (result.hasErrors()) {
 			return FORM_VIEW;
 		}
+		bookSearchService.fillMissingCovers(List.of(form));
 		try {
 			bookService.create(form);
 		}
@@ -92,6 +98,7 @@ public class BookController {
 		if (result.hasErrors()) {
 			return FORM_VIEW;
 		}
+		bookSearchService.fillMissingCovers(List.of(form));
 		try {
 			bookService.update(id, form);
 		}

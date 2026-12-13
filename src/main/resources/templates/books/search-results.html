@@ -1,0 +1,28 @@
+<p th:if="${searchFailed}" class="mt-4 text-sm text-accent" xmlns:th="http://www.thymeleaf.org">
+    O Google Books não respondeu. Tente de novo em instantes ou preencha os campos à mão.</p>
+<th:block th:unless="${searchFailed}" xmlns:th="http://www.thymeleaf.org">
+    <p th:if="${results.isEmpty()}" class="mt-4 text-sm text-ink-muted">
+        Nenhum livro encontrado. Se buscou pelo ISBN, tente pelo título.</p>
+    <ul th:unless="${results.isEmpty()}" class="mt-4 max-h-96 divide-y divide-line overflow-y-auto border-t border-line">
+        <li th:each="result : ${results}" class="flex items-center gap-4 py-3 pr-2">
+            <div class="aspect-2/3 w-12 shrink-0 overflow-hidden rounded-sm border border-line bg-paper">
+                <img th:if="${result.coverUrl}" th:src="${result.coverUrl}" alt="" referrerpolicy="no-referrer"
+                     onerror="this.remove()" class="h-full w-full object-cover">
+            </div>
+            <div class="min-w-0 grow">
+                <p class="font-title font-medium wrap-anywhere" th:text="${result.title}">Título</p>
+                <p th:if="${result.author}" class="text-sm text-ink-muted" th:text="${result.author}">Autor</p>
+                <p class="text-xs text-ink-muted *:not-first:before:content-['·_']">
+                    <span th:if="${result.language}" th:text="${result.language.label}">Português</span>
+                    <span th:if="${result.pageCount}" th:text="|${result.pageCount} páginas|">300 páginas</span>
+                    <span th:if="${result.isbn}" th:text="|ISBN ${result.isbn}|">ISBN</span>
+                    <span th:unless="${result.coverUrl}">sem capa</span>
+                </p>
+            </div>
+            <!-- Cada data-* tem o nome do campo que preenche (ver book-form.js) -->
+            <button type="button" data-fill-form class="btn-secondary shrink-0" th:data-title="${result.title}"
+                    th:data-author="${result.author}" th:data-isbn="${result.isbn}" th:data-cover-url="${result.coverUrl}"
+                    th:data-page-count="${result.pageCount}" th:data-language="${result.language}">Usar</button>
+        </li>
+    </ul>
+</th:block>

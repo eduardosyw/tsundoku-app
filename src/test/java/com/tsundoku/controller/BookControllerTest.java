@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.assertArg;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -21,6 +22,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -34,6 +36,7 @@ import com.tsundoku.dto.ShelfSection;
 import com.tsundoku.model.Language;
 import com.tsundoku.model.ReadingStatus;
 import com.tsundoku.service.BookNotFoundException;
+import com.tsundoku.service.BookSearchService;
 import com.tsundoku.service.BookService;
 import com.tsundoku.service.FieldConflictException;
 import com.tsundoku.service.SeriesService;
@@ -50,6 +53,9 @@ class BookControllerTest {
 
 	@MockitoBean
 	private SeriesService seriesService;
+
+	@MockitoBean
+	private BookSearchService bookSearchService;
 
 	@MockitoBean
 	private ShelfService shelfService;
@@ -111,7 +117,9 @@ class BookControllerTest {
 		mockMvc.perform(post("/books").param("title", "Dom Casmurro").param("language", "PT").param("status", "LIDO"))
 				.andExpect(redirectedUrl("/"));
 
-		verify(bookService).create(any());
+		InOrder order = inOrder(bookSearchService, bookService);
+		order.verify(bookSearchService).fillMissingCovers(any());
+		order.verify(bookService).create(any());
 	}
 
 	@Test

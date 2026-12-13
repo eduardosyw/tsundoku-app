@@ -70,7 +70,7 @@ public class BookService {
 	}
 
 	private void copyToBook(BookForm form, Book book) {
-		String isbn = normalizeIsbn(form.getIsbn());
+		String isbn = Isbn.normalize(form.getIsbn());
 		Series series = findOrCreateSeries(form.getSeriesName());
 		checkIsbnIsFree(isbn, book);
 		checkVolumeIsFree(series, form, book);
@@ -86,14 +86,6 @@ public class BookService {
 		book.setRating(form.getRating());
 		book.setFinishedOn(form.getFinishedOn());
 		book.setSeries(series, form.getVolumeNumber());
-	}
-
-	/** Guarda só dígitos (e o X final do ISBN-10), para "978-85-..." e "97885..." serem o mesmo livro. */
-	private String normalizeIsbn(String isbn) {
-		if (isbn == null || isbn.isBlank()) {
-			return null;
-		}
-		return isbn.replaceAll("[\\s-]", "").toUpperCase();
 	}
 
 	private Series findOrCreateSeries(String name) {

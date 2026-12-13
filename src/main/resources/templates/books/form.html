@@ -7,6 +7,20 @@
 
         <nav th:replace="${bookId == null} ? ~{fragments/fields :: addType('book')} : ~{}"></nav>
 
+        <section class="mt-6 rounded-lg border border-line bg-surface p-6">
+            <form th:attr="hx-get=@{/books/search}" hx-target="#search-results" hx-disabled-elt="find button" autocomplete="off">
+                <div class="flex justify-between">
+                    <label for="q" class="field-label">Buscar no Google Books</label>
+                    <span class="htmx-indicator text-sm text-ink-muted">Buscando…</span>
+                </div>
+                <div class="flex gap-3">
+                    <input type="search" id="q" name="q" required placeholder="Título ou ISBN" class="field-input">
+                    <button type="submit" class="btn-secondary shrink-0">Buscar</button>
+                </div>
+            </form>
+            <div id="search-results" aria-live="polite"></div>
+        </section>
+
         <form th:action="${bookId == null} ? @{/books} : @{/books/{id}(id=${bookId})}" th:object="${bookForm}"
               method="post" novalidate autocomplete="off" class="mt-6 rounded-lg border border-line bg-surface p-6">
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -32,8 +46,16 @@
                 <div class="sm:col-span-2">
                     <div th:replace="~{fragments/fields :: inputField(path='genre', label='Gênero')}"></div>
                 </div>
-                <div class="sm:col-span-2">
-                    <div th:replace="~{fragments/fields :: inputField(path='coverUrl', label='URL da capa', type='url', placeholder='https://')}"></div>
+                <div class="flex items-start gap-5 sm:col-span-2">
+                    <div class="grow">
+                        <div th:replace="~{fragments/fields :: inputField(path='coverUrl', label='URL da capa', type='url', placeholder='https://')}"></div>
+                        <p class="mt-1.5 text-sm text-ink-muted">Em branco, a capa é buscada pelo ISBN ao salvar.</p>
+                    </div>
+                    <div class="relative flex aspect-2/3 w-24 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-paper">
+                        <span id="cover-status" class="p-2 text-center text-xs text-ink-muted">Sem capa</span>
+                        <img id="cover-preview" alt="Prévia da capa" referrerpolicy="no-referrer" hidden
+                             class="absolute inset-0 h-full w-full object-cover">
+                    </div>
                 </div>
 
                 <div th:replace="~{fragments/fields :: inputField(path='finishedOn', label='Data de conclusão', type='date')}"></div>
@@ -45,6 +67,8 @@
                 <button type="submit" class="btn-primary">Salvar</button>
             </div>
         </form>
+
+        <script th:src="@{/js/book-form.js}" defer></script>
     </div>
 </body>
 </html>
