@@ -181,6 +181,10 @@ public class Book {
 		this.releaseForecast = releasedInBrazil ? null : releaseForecast;
 	}
 
+	public Instant getCreatedAt() {
+		return createdAt;
+	}
+
 	public Integer getQueuePosition() {
 		return queuePosition;
 	}

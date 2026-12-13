@@ -94,5 +94,10 @@
     <main class="mx-auto max-w-6xl px-6 py-10 [overflow-anchor:none]">
         <th:block th:replace="${content}"></th:block>
     </main>
+
+    <footer th:unless="${hideMenu}" class="mx-auto max-w-6xl px-6 pb-10 text-right text-sm">
+        <a th:href="@{/backup}" class="text-ink-muted hover:text-ink hover:underline"
+           title="Baixa um arquivo com todos os livros e séries">Baixar backup</a>
+    </footer>
 </body>
 </html>

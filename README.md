@@ -19,6 +19,7 @@ Estante virtual e lista de desejos para uso pessoal, feita para substituir uma l
 - **Sorteio da próxima leitura** entre os livros que estão na tela, respeitando a ordem das séries.
 - **Histórico de leitura** por ano, com data de conclusão e nota opcionais.
 - **Link para a Amazon Brasil** em cada livro, pelo ISBN ou por título e autor.
+- **Backup com um clique:** baixa um arquivo JSON com todos os livros e séries.
 - **Login** de usuário único, lembrado por 1 ano.
 
 ## Tecnologias
