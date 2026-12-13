@@ -1,12 +1,14 @@
 package com.tsundoku.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -78,6 +80,41 @@ class ShelfServiceTest {
 		assertThat(entry.statusCounts()).isEqualTo(Map.of(ReadingStatus.LIDO, 1L, ReadingStatus.QUERO_LER, 1L));
 	}
 
+	/** Cada volume é "número:status"; o "-" é um volume sem número. */
+	@ParameterizedTest
+	@CsvSource({ "1:LIDO 3:QUERO_LER 2:QUERO_LER, 2", "1:QUERO_LER 3:LENDO, 3", "1:ABANDONADO 1.5:QUERO_LER 2:QUERO_LER, 1.5",
+			"-:QUERO_LER 4:QUERO_LER, 4", "-:QUERO_LER 1:LIDO, -", "1:LIDO 2:ABANDONADO," })
+	void showsTheNextVolumeEvenWhenTheTabHidesIt(String volumes, String expected) {
+		Series series = new Series("Duna");
+		ReflectionTestUtils.setField(series, "id", 1L);
+		List<Book> all = Stream.of(volumes.split(" ")).map(text -> text.split(":"))
+				.map(parts -> volume(parts[0], series, parts[0].equals("-") ? null : parts[0], ReadingStatus.valueOf(parts[1])))
+				.toList();
+		Book finished = volume("Lido", series, "0", ReadingStatus.LIDO);
+		when(bookRepository.findForShelf(ReadingStatus.LIDO, null, null, false)).thenReturn(List.of(finished));
+		when(bookRepository.findBySeriesNotNullAndStatusIn(List.of(ReadingStatus.LENDO, ReadingStatus.QUERO_LER))).thenReturn(
+				all.stream().filter(book -> book.getStatus() == ReadingStatus.LENDO || book.getStatus() == ReadingStatus.QUERO_LER)
+						.toList());
+
+		BookCard next = service.findSections(ALL.withStatus(ReadingStatus.LIDO)).getFirst().entries().getFirst().nextBook();
+
+		assertThat(next == null ? null : next.title()).isEqualTo(expected);
+	}
+
+	@Test
+	void eachLanguageOfASeriesHasItsOwnNextVolume() {
+		Series series = new Series("Duna");
+		ReflectionTestUtils.setField(series, "id", 1L);
+		Book portuguese = volume("Messias de Duna", series, "2", ReadingStatus.QUERO_LER);
+		Book english = volume("Dune", series, "1", ReadingStatus.QUERO_LER);
+		english.setLanguage(Language.EN);
+		when(bookRepository.findForShelf(null, null, null, false)).thenReturn(List.of(portuguese, english));
+		when(bookRepository.findBySeriesNotNullAndStatusIn(any())).thenReturn(List.of(portuguese, english));
+
+		assertThat(service.findSections(ALL)).extracting(section -> section.entries().getFirst().nextBook().title())
+				.containsExactly("Messias de Duna", "Dune");
+	}
+
 	@ParameterizedTest
 	@CsvSource({ "MEMORIAS, Memórias do subsolo", "dostoievski, Memórias do subsolo", "tempestades, O caminho dos reis",
 			"reis sanderson, O caminho dos reis", "reis dostoievski,", "!!, Memórias do subsolo" })
@@ -114,7 +151,7 @@ class ShelfServiceTest {
 
 	private Book volume(String title, Series series, String number, ReadingStatus status) {
 		Book book = book(title, Language.PT);
-		book.setSeries(series, new BigDecimal(number));
+		book.setSeries(series, number == null ? null : new BigDecimal(number));
 		book.setStatus(status);
 		return book;
 	}

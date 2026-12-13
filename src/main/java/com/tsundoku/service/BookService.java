@@ -85,6 +85,7 @@ public class BookService {
 		book.setStatus(form.getStatus());
 		book.setRating(form.getRating());
 		book.setFinishedOn(form.getFinishedOn());
+		book.setRelease(form.isReleasedInBrazil(), form.getReleaseForecast());
 		book.setSeries(series, form.getVolumeNumber());
 	}
 

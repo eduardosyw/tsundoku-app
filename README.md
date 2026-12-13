@@ -13,7 +13,8 @@ Estante virtual e lista de desejos para uso pessoal, feita para substituir uma l
 - **Cadastro com busca:** encontra o livro por título ou ISBN e preenche o formulário, que continua editável.
 - **Capa automática:** um livro com ISBN e sem capa recebe a imagem ao ser salvo.
 - **Importação do WhatsApp:** lê a lista colada, sugere edição e capa para cada livro e mostra uma prévia antes de salvar.
-- **Séries:** cadastro de vários volumes de uma vez, agrupados na estante com as capas em cascata ou com uma capa própria.
+- **Séries:** cadastro de vários volumes de uma vez, agrupados na estante com as capas em cascata ou com uma capa própria, e indicação do próximo volume a ler.
+- **Lançamentos:** um livro em português ainda não lançado no Brasil mostra a previsão na estante.
 - **Histórico de leitura** por ano, com data de conclusão e nota opcionais.
 - **Link para a Amazon Brasil** em cada livro, pelo ISBN ou por título e autor.
 - **Login** de usuário único, lembrado por 1 ano.

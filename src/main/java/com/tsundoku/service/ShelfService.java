@@ -1,11 +1,14 @@
 package com.tsundoku.service;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BinaryOperator;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -18,12 +21,19 @@ import com.tsundoku.dto.ShelfFilter;
 import com.tsundoku.dto.ShelfSection;
 import com.tsundoku.model.Book;
 import com.tsundoku.model.Language;
+import com.tsundoku.model.ReadingStatus;
 import com.tsundoku.model.Series;
 import com.tsundoku.repository.BookRepository;
 
 @Service
 @Transactional(readOnly = true)
 public class ShelfService {
+
+	/** O volume em leitura vem antes; depois, o de menor número. Volumes sem número ficam por último. */
+	private static final Comparator<Book> NEXT_TO_READ = Comparator
+			.comparing((Book book) -> book.getStatus() != ReadingStatus.LENDO)
+			.thenComparing(Book::getVolumeNumber, Comparator.nullsLast(Comparator.naturalOrder()))
+			.thenComparing(Book::getTitle);
 
 	private final BookRepository bookRepository;
 
@@ -47,9 +57,17 @@ public class ShelfService {
 				.filter(book -> filter.q() == null || containsAllWords(book, filter.q()))
 				.collect(Collectors.groupingBy(Book::getLanguage, () -> new EnumMap<>(Language.class),
 						Collectors.toList()));
+		Map<SeriesKey, Book> nextBooks = findNextBooks();
 		return booksByLanguage.entrySet().stream()
-				.map(entry -> new ShelfSection(entry.getKey(), entry.getValue().size(), toEntries(entry.getValue())))
+				.map(entry -> new ShelfSection(entry.getKey(), entry.getValue().size(),
+						toEntries(entry.getValue(), nextBooks)))
 				.toList();
+	}
+
+	/** Não usa os filtros da tela: na aba "Lido", a série ainda precisa mostrar o volume que falta. */
+	private Map<SeriesKey, Book> findNextBooks() {
+		return bookRepository.findBySeriesNotNullAndStatusIn(List.of(ReadingStatus.LENDO, ReadingStatus.QUERO_LER)).stream()
+				.collect(Collectors.toMap(SeriesKey::of, Function.identity(), BinaryOperator.minBy(NEXT_TO_READ)));
 	}
 
 	/** As palavras podem estar em campos diferentes: "kings sanderson" acha o título pelo primeiro e o autor pelo segundo. */
@@ -62,11 +80,11 @@ public class ShelfService {
 	}
 
 	/** Junta os volumes de uma mesma série em um só item, sem mudar a ordem que veio do banco. */
-	private List<ShelfEntry> toEntries(List<Book> books) {
+	private List<ShelfEntry> toEntries(List<Book> books, Map<SeriesKey, Book> nextBooks) {
 		List<ShelfEntry> entries = new ArrayList<>();
 		Map<Long, ShelfEntry> seriesEntries = new HashMap<>();
 		for (Book book : books) {
-			BookCard card = BookCard.from(book, AmazonLinkBuilder.build(book));
+			BookCard card = toCard(book);
 			Series series = book.getSeries();
 			if (series == null) {
 				entries.add(ShelfEntry.ofBook(card));
@@ -74,13 +92,27 @@ public class ShelfService {
 			}
 			ShelfEntry entry = seriesEntries.get(series.getId());
 			if (entry == null) {
-				entry = ShelfEntry.ofSeries(series);
+				Book next = nextBooks.get(SeriesKey.of(book));
+				entry = ShelfEntry.ofSeries(series, next == null ? null : toCard(next));
 				seriesEntries.put(series.getId(), entry);
 				entries.add(entry);
 			}
 			entry.books().add(card);
 		}
 		return entries;
+	}
+
+	private BookCard toCard(Book book) {
+		return BookCard.from(book, AmazonLinkBuilder.build(book));
+	}
+
+	/** A mesma série pode ter volumes em português e em inglês, e cada idioma segue a sua própria ordem. */
+	private record SeriesKey(Long seriesId, Language language) {
+
+		static SeriesKey of(Book book) {
+			return new SeriesKey(book.getSeries().getId(), book.getLanguage());
+		}
+
 	}
 
 }

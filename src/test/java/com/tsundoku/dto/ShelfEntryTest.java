@@ -17,7 +17,7 @@ class ShelfEntryTest {
 	@ParameterizedTest(name = "{0} volumes mostram {1} capas")
 	@CsvSource({ "1, 1", "2, 2", "5, 5", "10, 10", "14, 10" })
 	void coverBooksStartsAtTheFirstVolumeAndStopsAtTheLimit(int volumes, int covers) {
-		ShelfEntry entry = new ShelfEntry(1L, "Duna", null, volumes(volumes));
+		ShelfEntry entry = new ShelfEntry(1L, "Duna", null, null, volumes(volumes));
 
 		assertThat(entry.coverBooks()).hasSize(covers).isEqualTo(entry.books().subList(0, covers));
 	}
@@ -25,7 +25,7 @@ class ShelfEntryTest {
 	private List<BookCard> volumes(int count) {
 		return IntStream.rangeClosed(1, count)
 				.mapToObj(number -> new BookCard((long) number, "Volume " + number, null, null, Language.PT,
-						ReadingStatus.LIDO, null, null, BigDecimal.valueOf(number), "https://www.amazon.com.br/s?k=Duna"))
+						ReadingStatus.LIDO, null, null, BigDecimal.valueOf(number), true, null, "https://www.amazon.com.br/s?k=Duna"))
 				.toList();
 	}
 

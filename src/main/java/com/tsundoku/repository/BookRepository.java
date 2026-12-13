@@ -1,6 +1,7 @@
 package com.tsundoku.repository;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -36,6 +37,8 @@ public interface BookRepository extends JpaRepository<Book, Long> {
 			order by b.finishedOn desc nulls last, b.title
 			""")
 	List<Book> findFinished();
+
+	List<Book> findBySeriesNotNullAndStatusIn(Collection<ReadingStatus> statuses);
 
 	List<Book> findBySeriesIdAndLanguageOrderByVolumeNumber(Long seriesId, Language language);
 

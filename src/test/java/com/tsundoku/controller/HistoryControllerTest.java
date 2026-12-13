@@ -53,8 +53,8 @@ class HistoryControllerTest {
 	}
 
 	private BookCard card(String title, LocalDate finishedOn, Integer rating) {
-		return new BookCard(1L, title, "Autor", null, Language.PT, ReadingStatus.LIDO, rating, finishedOn, null,
-				"https://www.amazon.com.br/s?k=" + title);
+		return new BookCard(1L, title, "Autor", null, Language.PT, ReadingStatus.LIDO, rating, finishedOn, null, true,
+				null, "https://www.amazon.com.br/s?k=" + title);
 	}
 
 }

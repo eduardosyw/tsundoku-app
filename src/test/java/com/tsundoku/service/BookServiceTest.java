@@ -13,6 +13,8 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.AdditionalAnswers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -141,6 +143,20 @@ class BookServiceTest {
 		assertThat(book.getStatus()).isEqualTo(ReadingStatus.LENDO);
 		assertThat(book.getFinishedOn()).isEqualTo(LocalDate.of(2024, 5, 10));
 		assertThat(book.getRating()).isEqualTo(4);
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "false, maio de 2027", "true," })
+	void createKeepsTheForecastOnlyWhileTheBookIsNotReleased(boolean released, String expected) {
+		returnSavedBook();
+		BookForm form = form(null);
+		form.setReleasedInBrazil(released);
+		form.setReleaseForecast("maio de 2027");
+
+		Book book = service.create(form);
+
+		assertThat(book.isReleasedInBrazil()).isEqualTo(released);
+		assertThat(book.getReleaseForecast()).isEqualTo(expected);
 	}
 
 	@Test

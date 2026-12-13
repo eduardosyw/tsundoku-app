@@ -23,6 +23,8 @@ import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -80,7 +82,7 @@ class BookControllerTest {
 
 	@Test
 	void listShowsSeriesAsOneExpandableItem() throws Exception {
-		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", null, List.of(card(null), card(null)));
+		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", null, null, List.of(card(null), card(null)));
 		when(shelfService.findSections(ALL.withStatus(ReadingStatus.QUERO_LER))).thenReturn(shelf(series));
 
 		mockMvc.perform(get("/"))
@@ -88,12 +90,38 @@ class BookControllerTest {
 						containsString("2 volumes"), containsString("--count: 2"),
 						containsString("--index: 1"), containsString("Quero ler (2)"),
 						containsString("href=\"/series/3/volumes/new?language=PT\""),
-						containsString("href=\"/series/3/edit\""), containsString("cover-stack\""))));
+						containsString("href=\"/series/3/edit\""), containsString("cover-stack\""),
+						not(containsString("Próximo")))));
+	}
+
+	@Test
+	void listShowsAndHighlightsTheNextVolume() throws Exception {
+		BookCard next = new BookCard(8L, "Esaú e Jacó", null, null, Language.PT, ReadingStatus.QUERO_LER, null, null, null, false,
+				"maio de 2027", "https://www.amazon.com.br/s?k=Esau");
+		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", null, next, List.of(card(null), next));
+		when(shelfService.findSections(ALL.withStatus(ReadingStatus.QUERO_LER))).thenReturn(shelf(series));
+
+		String html = mockMvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+
+		assertThat(html).containsOnlyOnce("Próximo:").containsOnlyOnce("Próximo a ler").containsOnlyOnce("ring-accent\">")
+				.contains("Previsão: maio de 2027");
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "PT, false, true", "PT, true, false", "EN, false, false" })
+	void releaseBadgeIsOnlyForPortugueseBooksNotReleased(Language language, boolean released, boolean visible) throws Exception {
+		BookCard book = new BookCard(8L, "Duna", null, null, language, ReadingStatus.QUERO_LER, null, null, null, released, null,
+				"https://www.amazon.com.br/s?k=Duna");
+		when(shelfService.findSections(ALL.withStatus(ReadingStatus.QUERO_LER))).thenReturn(shelf(ShelfEntry.ofBook(book)));
+
+		String html = mockMvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+
+		assertThat(html.contains("Não lançado")).isEqualTo(visible);
 	}
 
 	@Test
 	void listShowsTheSeriesOwnCoverInsteadOfTheStack() throws Exception {
-		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", "https://capas.example/serie.jpg",
+		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", "https://capas.example/serie.jpg", null,
 				List.of(card(null), card(null)));
 		when(shelfService.findSections(ALL.withStatus(ReadingStatus.QUERO_LER))).thenReturn(shelf(series));
 
@@ -230,7 +258,7 @@ class BookControllerTest {
 		String html = mockMvc.perform(get("/books/new")).andReturn().getResponse().getContentAsString();
 
 		assertThat(List.of("title", "author", "language", "status", "seriesName", "volumeNumber", "isbn", "pageCount",
-				"genre", "coverUrl", "finishedOn", "rating"))
+				"genre", "coverUrl", "finishedOn", "rating", "releasedInBrazil", "releaseForecast"))
 				.allSatisfy(field -> assertThat(html).containsOnlyOnce(" name=\"" + field + "\""));
 	}
 
@@ -240,6 +268,15 @@ class BookControllerTest {
 				.andExpect(redirectedUrl("/?status=QUERO_LER"));
 
 		verify(bookService).update(eq(1L), any());
+	}
+
+	/** O navegador não envia caixa desmarcada; o campo "_" avisa que ela estava na tela. */
+	@ParameterizedTest
+	@CsvSource({ "_releasedInBrazil, false", "other, true" })
+	void uncheckedReleaseIsOnlyReadWhenTheFieldWasOnTheScreen(String field, boolean released) throws Exception {
+		mockMvc.perform(post("/books/1").with(csrf()).param("title", "Dom Casmurro").param(field, "on"));
+
+		verify(bookService).update(eq(1L), assertArg(form -> assertThat(form.isReleasedInBrazil()).isEqualTo(released)));
 	}
 
 	@Test
@@ -253,7 +290,7 @@ class BookControllerTest {
 
 	@Test
 	void updateStatusReturnsOnlyTheShelfWithTheSameFilterAndOpenSeries() throws Exception {
-		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", null, List.of(card(null)));
+		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", null, null, List.of(card(null)));
 		when(shelfService.findSections(ALL.withStatus(ReadingStatus.QUERO_LER))).thenReturn(shelf(series));
 
 		mockMvc.perform(post("/books/7/status").with(csrf()).param("newStatus", "LENDO").param("status", "QUERO_LER")
@@ -310,7 +347,7 @@ class BookControllerTest {
 
 	private BookCard card(String coverUrl) {
 		return new BookCard(7L, "Dom Casmurro", "Machado de Assis", coverUrl, Language.PT, ReadingStatus.QUERO_LER, null, null, null,
-				"https://www.amazon.com.br/s?k=Dom+Casmurro");
+				true, null, "https://www.amazon.com.br/s?k=Dom+Casmurro");
 	}
 
 	private List<ShelfSection> shelf(ShelfEntry entry) {

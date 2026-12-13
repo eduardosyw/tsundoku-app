@@ -56,6 +56,12 @@ public class Book {
 
 	private LocalDate finishedOn;
 
+	@Column(nullable = false)
+	private boolean releasedInBrazil = true;
+
+	@Column(length = 100)
+	private String releaseForecast;
+
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "series_id")
 	private Series series;
@@ -153,6 +159,20 @@ public class Book {
 
 	public void setFinishedOn(LocalDate finishedOn) {
 		this.finishedOn = finishedOn;
+	}
+
+	public boolean isReleasedInBrazil() {
+		return releasedInBrazil;
+	}
+
+	public String getReleaseForecast() {
+		return releaseForecast;
+	}
+
+	/** A previsão só faz sentido enquanto o livro não sai. */
+	public void setRelease(boolean releasedInBrazil, String releaseForecast) {
+		this.releasedInBrazil = releasedInBrazil;
+		this.releaseForecast = releasedInBrazil ? null : releaseForecast;
 	}
 
 	public Series getSeries() {

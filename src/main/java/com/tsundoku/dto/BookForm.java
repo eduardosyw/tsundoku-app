@@ -56,6 +56,11 @@ public class BookForm {
 	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
 	private LocalDate finishedOn;
 
+	private boolean releasedInBrazil = true;
+
+	@Size(max = 100, message = "Use no máximo {max} caracteres")
+	private String releaseForecast;
+
 	@Size(max = 300, message = "Use no máximo {max} caracteres")
 	private String seriesName;
 
@@ -75,6 +80,8 @@ public class BookForm {
 		form.status = book.getStatus();
 		form.rating = book.getRating();
 		form.finishedOn = book.getFinishedOn();
+		form.releasedInBrazil = book.isReleasedInBrazil();
+		form.releaseForecast = book.getReleaseForecast();
 		form.seriesName = book.getSeries() == null ? null : book.getSeries().getName();
 		form.volumeNumber = book.getVolumeNumber();
 		return form;
@@ -158,6 +165,22 @@ public class BookForm {
 
 	public void setFinishedOn(LocalDate finishedOn) {
 		this.finishedOn = finishedOn;
+	}
+
+	public boolean isReleasedInBrazil() {
+		return releasedInBrazil;
+	}
+
+	public void setReleasedInBrazil(boolean releasedInBrazil) {
+		this.releasedInBrazil = releasedInBrazil;
+	}
+
+	public String getReleaseForecast() {
+		return releaseForecast;
+	}
+
+	public void setReleaseForecast(String releaseForecast) {
+		this.releaseForecast = releaseForecast;
 	}
 
 	public String getSeriesName() {

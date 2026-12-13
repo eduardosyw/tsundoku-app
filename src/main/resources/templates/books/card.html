@@ -1,10 +1,13 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-    <article th:fragment="card(book)" class="flex flex-col overflow-hidden rounded-lg border border-line bg-surface">
+    <article th:fragment="card(book, isNext)" class="flex flex-col overflow-hidden rounded-lg border bg-surface"
+             th:classappend="${isNext} ? 'border-accent ring-1 ring-accent' : 'border-line'">
         <div th:replace="~{books/card :: cover(${book.title}, ${book.author}, ${book.coverUrl}, ${book.language})}"></div>
 
         <div class="flex grow flex-col p-4">
+            <p th:if="${isNext}" class="mb-1 text-xs font-medium text-accent"
+               th:text="${book.status.name() == 'LENDO'} ? 'Lendo agora' : 'Próximo a ler'">Próximo a ler</p>
             <p th:if="${book.volumeNumber != null}" class="mb-1 text-xs text-ink-muted"
                th:text="|Volume ${#strings.replace(book.volumeNumber, '.', ',')}|">Volume 1</p>
             <h3 class="line-clamp-2 text-base leading-snug font-medium wrap-anywhere" th:text="${book.title}" th:title="${book.title}">Título</h3>
@@ -18,6 +21,7 @@
                             th:selected="${item == book.status}">Quero ler</option>
                 </select>
                 <span th:if="${book.rating}" class="badge" th:text="|Nota ${book.rating}|">Nota 5</span>
+                <span th:replace="~{books/card :: releaseBadge(${book})}"></span>
             </div>
 
             <div class="mt-auto pt-4">
@@ -31,8 +35,11 @@
         </div>
     </article>
 
+    <span th:fragment="releaseBadge(book)" th:if="${book.awaitingRelease}" class="badge wrap-anywhere" title="Ainda não lançado no Brasil"
+          th:text="${book.releaseForecast} ? |Previsão: ${book.releaseForecast}| : 'Não lançado'">Não lançado</span>
+
     <!-- Série: fechada, ocupa o lugar de um livro; aberta, usa a linha inteira e mostra os volumes -->
-    <details th:fragment="series(entry, language)" th:with="first=${entry.firstBook()}, count=${entry.books.size()}, key=|${entry.seriesId}-${language}|"
+    <details th:fragment="series(entry, language)" th:with="first=${entry.firstBook()}, count=${entry.books.size()}, key=|${entry.seriesId}-${language}|, next=${entry.nextBook}"
              th:open="${openSeries.contains(key)}"
              class="group overflow-hidden rounded-lg border border-line bg-surface open:col-span-full">
         <input type="hidden" name="openSeries" th:value="${key}">
@@ -59,6 +66,11 @@
                     <span th:if="${first.author}" class="line-clamp-1" th:text="${first.author}">Autor</span>
                     <span th:text="${count == 1} ? '1 volume' : |${count} volumes|">2 volumes</span>
                 </p>
+                <p th:if="${next}" class="mt-2 flex flex-col items-start gap-1.5 text-sm">
+                    <span class="line-clamp-2 wrap-anywhere" th:title="${next.title}"><span class="font-medium text-accent"
+                          th:text="${next.status.name() == 'LENDO'} ? 'Lendo:' : 'Próximo:'">Próximo:</span> <th:block th:text="${next.title}">Título</th:block></span>
+                    <span th:replace="~{books/card :: releaseBadge(${next})}"></span>
+                </p>
                 <div class="mt-3 flex flex-wrap items-center gap-1.5">
                     <span class="badge" th:text="${language}" th:title="${language.label}">PT</span>
                     <span th:each="item : ${entry.statusCounts()}" class="badge" th:data-status="${item.key}"
@@ -70,7 +82,7 @@
         <div class="border-t border-line bg-paper p-5">
             <div class="book-grid">
                 <th:block th:each="book : ${entry.books}">
-                    <article th:replace="~{books/card :: card(${book})}"></article>
+                    <article th:replace="~{books/card :: card(${book}, ${entry.isNext(book)})}"></article>
                 </th:block>
             </div>
             <div class="mt-5 flex items-center gap-5">

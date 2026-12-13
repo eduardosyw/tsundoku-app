@@ -22,7 +22,7 @@
         </section>
 
         <form th:action="${bookId == null} ? @{/books} : @{/books/{id}(id=${bookId})}" th:object="${bookForm}"
-              method="post" novalidate autocomplete="off" class="mt-6 rounded-lg border border-line bg-surface p-6">
+              method="post" novalidate autocomplete="off" class="group/form mt-6 rounded-lg border border-line bg-surface p-6">
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div class="sm:col-span-2">
                     <div th:replace="~{fragments/fields :: inputField(path='title', label='Título', required=true, autofocus=true)}"></div>
@@ -39,6 +39,16 @@
                     <option th:each="name : ${seriesNames}" th:value="${name}"></option>
                 </datalist>
                 <div th:replace="~{fragments/fields :: inputField(path='volumeNumber', label='Volume', type='number', step='0.1')}"></div>
+
+                <!-- Só para livros em português; a previsão só aparece com a caixa desmarcada -->
+                <div class="group/release group-has-[option[value=EN]:checked]/form:hidden sm:col-span-2">
+                    <label class="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium">
+                        <input type="checkbox" th:field="*{releasedInBrazil}" class="size-4 accent-accent"> Já lançado no Brasil
+                    </label>
+                    <div class="mt-4 group-has-checked/release:hidden">
+                        <div th:replace="~{fragments/fields :: inputField(path='releaseForecast', label='Previsão de lançamento', placeholder='Ex.: 2º semestre de 2027')}"></div>
+                    </div>
+                </div>
 
                 <div th:replace="~{fragments/fields :: inputField(path='isbn', label='ISBN')}"></div>
                 <div th:replace="~{fragments/fields :: inputField(path='pageCount', label='Páginas', type='number')}"></div>

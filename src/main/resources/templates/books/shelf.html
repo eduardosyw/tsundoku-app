@@ -30,7 +30,7 @@
             <div class="book-grid mt-5">
                 <th:block th:each="entry : ${section.entries}">
                     <article th:replace="${entry.series} ? ~{books/card :: series(${entry}, ${section.language})}
-                                                         : ~{books/card :: card(${entry.firstBook()})}"></article>
+                                                         : ~{books/card :: card(${entry.firstBook()}, false)}"></article>
                 </th:block>
             </div>
         </section>
