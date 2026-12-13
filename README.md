@@ -77,14 +77,6 @@ A chave da Google Books API é opcional. Sem ela, o Google pode recusar buscas p
 
 Os testes não precisam de banco nem de internet.
 
-## Próximos passos
-
-- Busca e filtros combinados na estante
-- Fila de leitura, para decidir o próximo livro
-- Próximo volume a ler em cada série
-- Importação da lista do WhatsApp
-- Estatísticas de leitura por ano
-
 ## Uso de IA
 
 O projeto foi desenvolvido com o Claude Code como acelerador, em etapas pequenas e com as decisões de arquitetura revisadas a cada uma.
