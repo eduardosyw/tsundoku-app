@@ -2,7 +2,12 @@
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Estante', ~{::#content})}">
 <body>
     <div id="content">
-        <h1 class="text-3xl font-semibold">Minha estante</h1>
+        <div class="flex items-center justify-between gap-5">
+            <h1 class="text-3xl font-semibold">Minha estante</h1>
+            <button th:if="${filter.status != null and filter.status.name() == 'QUERO_LER'}" type="button" class="btn-secondary"
+                    title="Escolhe ao acaso um livro entre os que estão na tela" th:attr="hx-get=@{/books/draw}"
+                    hx-include="#shelf-filters" hx-target="#draw-dialog" hx-swap="outerHTML">Sortear leitura</button>
+        </div>
 
         <p th:if="${message}" th:text="${message}" role="status"
            class="mt-6 rounded-md border border-line bg-surface px-4 py-3 text-sm">Mensagem</p>
@@ -39,6 +44,7 @@
         <div hx-target="#shelf" hx-swap="outerHTML" hx-include="#shelf-filters, #shelf details[open] > input">
             <div th:replace="~{books/shelf :: shelf}"></div>
             <dialog th:replace="~{books/finish :: finishDialog}"></dialog>
+            <dialog id="draw-dialog"></dialog>
         </div>
     </div>
 </body>

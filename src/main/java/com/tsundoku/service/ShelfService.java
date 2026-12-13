@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BinaryOperator;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.tsundoku.dto.BookCard;
+import com.tsundoku.dto.DrawnBook;
 import com.tsundoku.dto.ShelfEntry;
 import com.tsundoku.dto.ShelfFilter;
 import com.tsundoku.dto.ShelfSection;
@@ -62,6 +65,32 @@ public class ShelfService {
 				.map(entry -> new ShelfSection(entry.getKey(), entry.getValue().size(),
 						toEntries(entry.getValue(), nextBooks)))
 				.toList();
+	}
+
+	/**
+	 * Sorteia um livro em "Quero ler" entre os que passam nos filtros. Uma série conta como um item só e entra com o
+	 * próximo volume; assim, ela não é sorteada fora de ordem nem tem mais chance por ter muitos volumes.
+	 * @param exceptId livro do sorteio anterior, para não repetir; pode ser nulo
+	 */
+	public Optional<DrawnBook> draw(ShelfFilter filter, Long exceptId) {
+		List<ShelfEntry> candidates = findSections(filter.withStatus(ReadingStatus.QUERO_LER)).stream()
+				.flatMap(section -> section.entries().stream())
+				.filter(entry -> canBeDrawn(entry.bookToRead()))
+				.toList();
+		boolean hasOthers = candidates.size() > 1;
+		if (hasOthers) {
+			candidates = candidates.stream().filter(entry -> !entry.bookToRead().id().equals(exceptId)).toList();
+		}
+		if (candidates.isEmpty()) {
+			return Optional.empty();
+		}
+		ShelfEntry chosen = candidates.get(ThreadLocalRandom.current().nextInt(candidates.size()));
+		return Optional.of(new DrawnBook(chosen.bookToRead(), chosen.seriesName(), hasOthers));
+	}
+
+	/** Fica de fora o que ainda não dá para ler e a série que já tem um volume em leitura. */
+	private boolean canBeDrawn(BookCard book) {
+		return book.status() == ReadingStatus.QUERO_LER && !book.isAwaitingRelease();
 	}
 
 	/** Não usa os filtros da tela: na aba "Lido", a série ainda precisa mostrar o volume que falta. */

@@ -21,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -34,6 +35,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.tsundoku.dto.BookCard;
 import com.tsundoku.dto.BookForm;
+import com.tsundoku.dto.DrawnBook;
 import com.tsundoku.dto.FinishReadingForm;
 import com.tsundoku.dto.ShelfEntry;
 import com.tsundoku.dto.ShelfFilter;
@@ -109,6 +111,33 @@ class BookControllerTest {
 
 		assertThat(html).containsOnlyOnce("Próximo:").containsOnlyOnce("Próximo a ler").containsOnlyOnce("ring-accent\">")
 				.contains("Previsão: maio de 2027");
+	}
+
+	@Test
+	void drawShowsABookFromTheFiltersOnTheScreen() throws Exception {
+		ShelfFilter filter = new ShelfFilter(ReadingStatus.QUERO_LER, null, Language.PT, null);
+		when(shelfService.draw(filter, 5L)).thenReturn(Optional.of(new DrawnBook(card(null), "Trilogia do Realismo", true)));
+
+		mockMvc.perform(get("/books/draw").param("status", "QUERO_LER").param("language", "PT").param("except", "5"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(allOf(containsString("id=\"draw-dialog\""), containsString("Dom Casmurro"),
+						containsString("Trilogia do Realismo"), containsString("hx-get=\"/books/draw?except=7\""),
+						containsString("hx-post=\"/books/7/queue?queued=true\""), not(containsString("<html")))));
+	}
+
+	@Test
+	void drawExplainsWhenThereIsNothingToChoose() throws Exception {
+		when(shelfService.draw(any(), any())).thenReturn(Optional.empty());
+
+		mockMvc.perform(get("/books/draw"))
+				.andExpect(content().string(allOf(containsString("Nenhum livro para sortear"), not(containsString("Sortear outro")))));
+	}
+
+	@Test
+	void drawIsOnlyOfferedOnTheWishlist() throws Exception {
+		mockMvc.perform(get("/")).andExpect(content().string(containsString("Sortear leitura")));
+		mockMvc.perform(get("/").param("status", "LIDO")).andExpect(content().string(not(containsString("Sortear leitura"))));
+		mockMvc.perform(get("/books")).andExpect(content().string(not(containsString("Sortear leitura"))));
 	}
 
 	@Test

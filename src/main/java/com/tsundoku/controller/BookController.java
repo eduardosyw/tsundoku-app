@@ -71,6 +71,14 @@ public class BookController {
 		return showShelf(model, filter.withStatus(null));
 	}
 
+	/** Janela com um livro sorteado entre os que a estante está mostrando. */
+	@GetMapping("/books/draw")
+	public String draw(@ModelAttribute("filter") ShelfFilter filter,
+			@RequestParam(name = "except", required = false) Long exceptId, Model model) {
+		model.addAttribute("drawn", shelfService.draw(filter, exceptId).orElse(null));
+		return "books/draw";
+	}
+
 	@GetMapping("/books/new")
 	public String newBook(Model model) {
 		model.addAttribute("bookForm", new BookForm());

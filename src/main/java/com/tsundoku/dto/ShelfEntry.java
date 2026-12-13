@@ -43,6 +43,11 @@ public record ShelfEntry(Long seriesId, String seriesName, String seriesCoverUrl
 		return books.getFirst();
 	}
 
+	/** O livro avulso ou, em uma série com volumes por ler, o próximo deles. */
+	public BookCard bookToRead() {
+		return nextBook == null ? firstBook() : nextBook;
+	}
+
 	/** Livros cujas capas formam a montagem da série, do primeiro volume em diante. */
 	public List<BookCard> coverBooks() {
 		return books.stream().limit(MAX_COVERS).toList();

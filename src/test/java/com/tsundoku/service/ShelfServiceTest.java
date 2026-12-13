@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -20,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.tsundoku.dto.BookCard;
+import com.tsundoku.dto.DrawnBook;
 import com.tsundoku.dto.ShelfEntry;
 import com.tsundoku.dto.ShelfFilter;
 import com.tsundoku.dto.ShelfSection;
@@ -140,6 +142,60 @@ class ShelfServiceTest {
 
 		verify(bookRepository).findForShelf(ReadingStatus.LIDO, Language.EN, "Fantasia", false);
 		verify(bookRepository).findForShelf(null, null, null, true);
+	}
+
+	@Test
+	void drawsTheNextVolumeOfASeriesAndNeverALaterOne() {
+		Series series = new Series("Duna");
+		ReflectionTestUtils.setField(series, "id", 1L);
+		Book third = volume("Filhos de Duna", series, "3", ReadingStatus.QUERO_LER);
+		Book second = volume("Messias de Duna", series, "2", ReadingStatus.QUERO_LER);
+		ReflectionTestUtils.setField(second, "id", 2L);
+		returnWishlist(third, second);
+		when(bookRepository.findBySeriesNotNullAndStatusIn(any())).thenReturn(List.of(third, second));
+
+		DrawnBook drawn = service.draw(ALL, 2L).orElseThrow();
+
+		assertThat(drawn.book().title()).isEqualTo("Messias de Duna");
+		assertThat(drawn.seriesName()).isEqualTo("Duna");
+		assertThat(drawn.hasOthers()).isFalse();
+	}
+
+	@RepeatedTest(20)
+	void drawDoesNotRepeatTheLastBook() {
+		Book emma = wish("Emma", 1L);
+		Book iracema = wish("Iracema", 2L);
+		returnWishlist(emma, iracema);
+
+		DrawnBook drawn = service.draw(ALL, 1L).orElseThrow();
+
+		assertThat(drawn.book().title()).isEqualTo("Iracema");
+		assertThat(drawn.hasOthers()).isTrue();
+	}
+
+	@Test
+	void drawSkipsBooksNotReleasedAndSeriesBeingRead() {
+		Series series = new Series("Duna");
+		ReflectionTestUtils.setField(series, "id", 1L);
+		Book reading = volume("Duna", series, "1", ReadingStatus.LENDO);
+		Book second = volume("Messias de Duna", series, "2", ReadingStatus.QUERO_LER);
+		Book notReleased = wish("Iracema", 3L);
+		notReleased.setRelease(false, null);
+		returnWishlist(second, notReleased);
+		when(bookRepository.findBySeriesNotNullAndStatusIn(any())).thenReturn(List.of(reading, second));
+
+		assertThat(service.draw(ALL, null)).isEmpty();
+	}
+
+	private void returnWishlist(Book... books) {
+		when(bookRepository.findForShelf(ReadingStatus.QUERO_LER, null, null, false)).thenReturn(List.of(books));
+	}
+
+	private Book wish(String title, Long id) {
+		Book book = book(title, Language.PT);
+		book.setStatus(ReadingStatus.QUERO_LER);
+		ReflectionTestUtils.setField(book, "id", id);
+		return book;
 	}
 
 	private Book book(String title, Language language) {
