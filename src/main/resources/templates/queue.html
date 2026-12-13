@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Fila de leitura', ~{::#content})}">
+<body>
+    <div id="content" class="mx-auto max-w-3xl">
+        <h1 class="text-3xl font-semibold">Fila de leitura</h1>
+
+        <div id="queue" th:fragment="list" hx-target="#queue" hx-swap="outerHTML" class="mt-8">
+            <section th:if="${queue.isEmpty()}" class="rounded-lg border border-line bg-surface px-6 py-16 text-center">
+                <h2 class="text-xl font-medium">Sua fila está vazia</h2>
+                <p class="mt-2 text-ink-muted">Ela é opcional. Quando quiser definir o que ler em seguida, use “+ Fila” em um livro da estante.</p>
+            </section>
+
+            <ol th:unless="${queue.isEmpty()}" class="divide-y divide-line rounded-lg border border-line bg-surface">
+                <li th:each="book, item : ${queue}" class="flex items-center gap-5 p-4">
+                    <span class="w-6 shrink-0 text-center font-title text-xl text-accent" th:text="${item.count}">1</span>
+                    <div class="w-14 shrink-0 overflow-hidden rounded-sm" aria-hidden="true">
+                        <div th:replace="~{books/card :: cover(${book.title}, ${book.author}, ${book.coverUrl}, ${book.language})}"></div>
+                    </div>
+                    <div class="min-w-0 grow">
+                        <h2 class="text-base leading-snug font-medium wrap-anywhere" th:text="${book.title}">Título</h2>
+                        <p th:if="${book.author}" class="mt-0.5 text-sm text-ink-muted" th:text="${book.author}">Autor</p>
+                        <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                            <span class="badge" th:text="${book.language}" th:title="${book.language.label}">PT</span>
+                            <span th:replace="~{books/card :: releaseBadge(${book})}"></span>
+                        </div>
+                    </div>
+                    <!-- Os ids fazem o HTMX devolver o foco ao mesmo botão depois da troca -->
+                    <div class="flex shrink-0 items-center gap-2">
+                        <button type="button" class="btn-secondary disabled:invisible" th:id="|top-${book.id}|" th:disabled="${item.first}"
+                                th:attr="hx-post=@{/queue/{id}/move(id=${book.id},to='TOP')},aria-label=|Mandar “${book.title}” para o topo|">Topo</button>
+                        <button type="button" class="btn-secondary disabled:invisible" th:id="|up-${book.id}|" th:disabled="${item.first}" title="Subir"
+                                th:attr="hx-post=@{/queue/{id}/move(id=${book.id},to='UP')},aria-label=|Subir “${book.title}”|">↑</button>
+                        <button type="button" class="btn-secondary disabled:invisible" th:id="|down-${book.id}|" th:disabled="${item.last}" title="Descer"
+                                th:attr="hx-post=@{/queue/{id}/move(id=${book.id},to='DOWN')},aria-label=|Descer “${book.title}”|">↓</button>
+                        <button type="button" class="ml-2 cursor-pointer text-sm text-ink-muted hover:text-ink hover:underline"
+                                th:attr="hx-post=@{/queue/{id}/remove(id=${book.id})},aria-label=|Tirar “${book.title}” da fila|">Tirar</button>
+                    </div>
+                </li>
+            </ol>
+        </div>
+    </div>
+</body>
+</html>

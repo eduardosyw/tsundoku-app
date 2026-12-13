@@ -21,6 +21,7 @@
                             th:selected="${item == book.status}">Quero ler</option>
                 </select>
                 <span th:if="${book.rating}" class="badge" th:text="|Nota ${book.rating}|">Nota 5</span>
+                <span th:if="${book.queued}" class="badge">Na fila</span>
                 <span th:replace="~{books/card :: releaseBadge(${book})}"></span>
             </div>
 
@@ -28,6 +29,10 @@
                 <a th:href="${book.amazonUrl}" target="_blank" rel="noopener noreferrer" class="btn-secondary w-full">Ver na Amazon</a>
                 <div class="mt-3 flex justify-between text-sm">
                     <a th:href="@{/books/{id}/edit(id=${book.id})}" class="text-ink-muted hover:text-ink hover:underline">Editar</a>
+                    <button th:if="${book.canBeQueued()}" type="button" class="cursor-pointer text-ink-muted hover:text-ink hover:underline"
+                            title="Pôr na fila de leitura" th:attr="hx-post=@{/books/{id}/queue(id=${book.id},queued=true)}">+ Fila</button>
+                    <button th:if="${book.queued}" type="button" class="cursor-pointer text-ink-muted hover:text-ink hover:underline"
+                            title="Tirar da fila de leitura" th:attr="hx-post=@{/books/{id}/queue(id=${book.id},queued=false)}">− Fila</button>
                     <button type="button" class="cursor-pointer text-ink-muted hover:text-ink hover:underline"
                             th:attr="hx-post=@{/books/{id}/delete(id=${book.id})},hx-confirm=|Excluir “${book.title}”? Essa ação não pode ser desfeita.|">Excluir</button>
                 </div>
@@ -88,6 +93,9 @@
             <div class="mt-5 flex items-center gap-5">
                 <a th:href="@{/series/{id}/volumes/new(id=${entry.seriesId}, language=${language})}" class="btn-secondary">Adicionar volume</a>
                 <a th:href="@{/series/{id}/edit(id=${entry.seriesId})}" class="text-sm text-ink-muted hover:text-ink hover:underline">Editar série</a>
+                <button th:if="${entry.canBeQueued()}" type="button" class="cursor-pointer text-sm text-ink-muted hover:text-ink hover:underline"
+                        title="Põe na fila, em ordem, os volumes que faltam ler"
+                        th:attr="hx-post=@{/series/{id}/queue(id=${entry.seriesId},volumeLanguage=${language})}">Pôr a série na fila</button>
             </div>
         </div>
     </details>

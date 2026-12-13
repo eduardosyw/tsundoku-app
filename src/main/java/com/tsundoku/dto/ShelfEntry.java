@@ -35,6 +35,10 @@ public record ShelfEntry(Long seriesId, String seriesName, String seriesCoverUrl
 		return nextBook != null && nextBook.id().equals(book.id());
 	}
 
+	public boolean canBeQueued() {
+		return books.stream().anyMatch(BookCard::canBeQueued);
+	}
+
 	public BookCard firstBook() {
 		return books.getFirst();
 	}

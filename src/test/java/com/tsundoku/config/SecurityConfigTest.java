@@ -31,6 +31,7 @@ import com.tsundoku.controller.BookController;
 import com.tsundoku.controller.LoginController;
 import com.tsundoku.service.BookSearchService;
 import com.tsundoku.service.BookService;
+import com.tsundoku.service.QueueService;
 import com.tsundoku.service.SeriesService;
 import com.tsundoku.service.ShelfService;
 
@@ -58,6 +59,9 @@ class SecurityConfigTest {
 
 	@MockitoBean
 	private BookSearchService bookSearchService;
+
+	@MockitoBean
+	private QueueService queueService;
 
 	@Test
 	void asksForLoginBeforeShowingAnyPage() throws Exception {

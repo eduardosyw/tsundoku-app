@@ -44,6 +44,7 @@ import com.tsundoku.service.BookNotFoundException;
 import com.tsundoku.service.BookSearchService;
 import com.tsundoku.service.BookService;
 import com.tsundoku.service.FieldConflictException;
+import com.tsundoku.service.QueueService;
 import com.tsundoku.service.SeriesService;
 import com.tsundoku.service.ShelfService;
 
@@ -64,6 +65,9 @@ class BookControllerTest {
 
 	@MockitoBean
 	private BookSearchService bookSearchService;
+
+	@MockitoBean
+	private QueueService queueService;
 
 	@MockitoBean
 	private ShelfService shelfService;
@@ -97,7 +101,7 @@ class BookControllerTest {
 	@Test
 	void listShowsAndHighlightsTheNextVolume() throws Exception {
 		BookCard next = new BookCard(8L, "Esaú e Jacó", null, null, Language.PT, ReadingStatus.QUERO_LER, null, null, null, false,
-				"maio de 2027", "https://www.amazon.com.br/s?k=Esau");
+				"maio de 2027", true, "https://www.amazon.com.br/s?k=Esau");
 		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", null, next, List.of(card(null), next));
 		when(shelfService.findSections(ALL.withStatus(ReadingStatus.QUERO_LER))).thenReturn(shelf(series));
 
@@ -107,10 +111,28 @@ class BookControllerTest {
 				.contains("Previsão: maio de 2027");
 	}
 
+	@Test
+	void queueActionsKeepTheFiltersAndTheOpenSeries() throws Exception {
+		ShelfEntry series = new ShelfEntry(3L, "Trilogia do Realismo", null, null, List.of(card(null)));
+		when(shelfService.findSections(new ShelfFilter(ReadingStatus.QUERO_LER, null, Language.EN, null))).thenReturn(shelf(series));
+
+		mockMvc.perform(post("/books/7/queue?queued=true").with(csrf()).param("status", "QUERO_LER").param("language", "EN")
+				.param("openSeries", "3-PT"))
+				.andExpect(content().string(allOf(containsString("id=\"shelf\""), containsString("open=\"open\""),
+						containsString("hx-post=\"/books/7/queue?queued=true\""),
+						containsString("hx-post=\"/series/3/queue?volumeLanguage=PT\""), not(containsString("<html")))));
+		mockMvc.perform(post("/books/7/queue?queued=false").with(csrf())).andExpect(status().isOk());
+		mockMvc.perform(post("/series/3/queue?volumeLanguage=PT").with(csrf()).param("language", "EN")).andExpect(status().isOk());
+
+		verify(queueService).add(7L);
+		verify(queueService).remove(7L);
+		verify(queueService).addSeries(3L, Language.PT);
+	}
+
 	@ParameterizedTest
 	@CsvSource({ "PT, false, true", "PT, true, false", "EN, false, false" })
 	void releaseBadgeIsOnlyForPortugueseBooksNotReleased(Language language, boolean released, boolean visible) throws Exception {
-		BookCard book = new BookCard(8L, "Duna", null, null, language, ReadingStatus.QUERO_LER, null, null, null, released, null,
+		BookCard book = new BookCard(8L, "Duna", null, null, language, ReadingStatus.QUERO_LER, null, null, null, released, null, false,
 				"https://www.amazon.com.br/s?k=Duna");
 		when(shelfService.findSections(ALL.withStatus(ReadingStatus.QUERO_LER))).thenReturn(shelf(ShelfEntry.ofBook(book)));
 
@@ -347,7 +369,7 @@ class BookControllerTest {
 
 	private BookCard card(String coverUrl) {
 		return new BookCard(7L, "Dom Casmurro", "Machado de Assis", coverUrl, Language.PT, ReadingStatus.QUERO_LER, null, null, null,
-				true, null, "https://www.amazon.com.br/s?k=Dom+Casmurro");
+				true, null, false, "https://www.amazon.com.br/s?k=Dom+Casmurro");
 	}
 
 	private List<ShelfSection> shelf(ShelfEntry entry) {

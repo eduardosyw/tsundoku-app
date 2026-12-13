@@ -40,6 +40,8 @@ public interface BookRepository extends JpaRepository<Book, Long> {
 
 	List<Book> findBySeriesNotNullAndStatusIn(Collection<ReadingStatus> statuses);
 
+	List<Book> findByQueuePositionNotNullOrderByQueuePosition();
+
 	List<Book> findBySeriesIdAndLanguageOrderByVolumeNumber(Long seriesId, Language language);
 
 	Optional<Book> findBySeriesIdAndLanguageAndVolumeNumber(Long seriesId, Language language, BigDecimal volumeNumber);

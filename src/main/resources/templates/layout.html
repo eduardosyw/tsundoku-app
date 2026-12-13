@@ -79,6 +79,7 @@
             <a th:href="@{/}" class="font-title text-2xl font-semibold text-ink hover:text-accent">Tsundoku</a>
             <nav th:unless="${hideMenu}" class="flex items-center gap-7 text-sm font-medium">
                 <a th:href="@{/}" class="text-ink-muted hover:text-ink">Estante</a>
+                <a th:href="@{/queue}" class="text-ink-muted hover:text-ink">Fila</a>
                 <a th:href="@{/history}" class="text-ink-muted hover:text-ink">Histórico</a>
                 <a th:href="@{/import}" class="text-ink-muted hover:text-ink">Importar lista</a>
                 <a th:href="@{/books/new}" class="btn-primary">Adicionar livro</a>

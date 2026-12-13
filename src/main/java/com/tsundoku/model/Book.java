@@ -62,6 +62,8 @@ public class Book {
 	@Column(length = 100)
 	private String releaseForecast;
 
+	private Integer queuePosition;
+
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "series_id")
 	private Series series;
@@ -141,8 +143,12 @@ public class Book {
 		return status;
 	}
 
+	/** A fila é só para livros que ainda não foram começados. */
 	public void setStatus(ReadingStatus status) {
 		this.status = status;
+		if (status != ReadingStatus.QUERO_LER) {
+			queuePosition = null;
+		}
 	}
 
 	public Integer getRating() {
@@ -173,6 +179,18 @@ public class Book {
 	public void setRelease(boolean releasedInBrazil, String releaseForecast) {
 		this.releasedInBrazil = releasedInBrazil;
 		this.releaseForecast = releasedInBrazil ? null : releaseForecast;
+	}
+
+	public Integer getQueuePosition() {
+		return queuePosition;
+	}
+
+	public void setQueuePosition(Integer queuePosition) {
+		this.queuePosition = queuePosition;
+	}
+
+	public boolean isQueued() {
+		return queuePosition != null;
 	}
 
 	public Series getSeries() {

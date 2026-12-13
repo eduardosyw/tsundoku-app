@@ -16,10 +16,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.tsundoku.dto.BookForm;
 import com.tsundoku.dto.FinishReadingForm;
 import com.tsundoku.dto.ShelfFilter;
+import com.tsundoku.model.Language;
 import com.tsundoku.model.ReadingStatus;
 import com.tsundoku.service.BookSearchService;
 import com.tsundoku.service.BookService;
 import com.tsundoku.service.FieldConflictException;
+import com.tsundoku.service.QueueService;
 import com.tsundoku.service.SeriesService;
 import com.tsundoku.service.ShelfService;
 
@@ -41,12 +43,15 @@ public class BookController {
 
 	private final BookSearchService bookSearchService;
 
+	private final QueueService queueService;
+
 	public BookController(BookService bookService, SeriesService seriesService, ShelfService shelfService,
-			BookSearchService bookSearchService) {
+			BookSearchService bookSearchService, QueueService queueService) {
 		this.bookService = bookService;
 		this.seriesService = seriesService;
 		this.shelfService = shelfService;
 		this.bookSearchService = bookSearchService;
+		this.queueService = queueService;
 	}
 
 	/** Séries sugeridas no campo "Série" do formulário. */
@@ -153,6 +158,31 @@ public class BookController {
 	public String delete(@PathVariable("id") Long id, @ModelAttribute("filter") ShelfFilter filter,
 			@RequestParam(name = "openSeries", defaultValue = "") Set<String> openSeries, Model model) {
 		bookService.delete(id);
+		addShelf(model, filter, openSeries);
+		return SHELF_UPDATE_VIEW;
+	}
+
+	/** @param queued se o livro deve entrar na fila de leitura ou sair dela */
+	@PostMapping("/books/{id}/queue")
+	public String updateQueue(@PathVariable("id") Long id, @RequestParam("queued") boolean queued,
+			@ModelAttribute("filter") ShelfFilter filter,
+			@RequestParam(name = "openSeries", defaultValue = "") Set<String> openSeries, Model model) {
+		if (queued) {
+			queueService.add(id);
+		}
+		else {
+			queueService.remove(id);
+		}
+		addShelf(model, filter, openSeries);
+		return SHELF_UPDATE_VIEW;
+	}
+
+	/** @param volumeLanguage tem outro nome para não se confundir com o filtro de idioma, que vem na mesma requisição */
+	@PostMapping("/series/{id}/queue")
+	public String addSeriesToQueue(@PathVariable("id") Long id, @RequestParam("volumeLanguage") Language volumeLanguage,
+			@ModelAttribute("filter") ShelfFilter filter,
+			@RequestParam(name = "openSeries", defaultValue = "") Set<String> openSeries, Model model) {
+		queueService.addSeries(id, volumeLanguage);
 		addShelf(model, filter, openSeries);
 		return SHELF_UPDATE_VIEW;
 	}
