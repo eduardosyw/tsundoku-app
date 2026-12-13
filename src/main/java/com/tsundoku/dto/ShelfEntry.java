@@ -12,6 +12,9 @@ import com.tsundoku.model.Series;
 /** Um item da estante: um livro avulso (sem série) ou uma série com seus volumes. */
 public record ShelfEntry(Long seriesId, String seriesName, List<BookCard> books) {
 
+	/** Acima disso, a faixa visível de cada capa ficaria fina demais para reconhecer o livro. */
+	private static final int MAX_COVERS = 10;
+
 	public static ShelfEntry ofBook(BookCard book) {
 		return new ShelfEntry(null, null, List.of(book));
 	}
@@ -26,6 +29,11 @@ public record ShelfEntry(Long seriesId, String seriesName, List<BookCard> books)
 
 	public BookCard firstBook() {
 		return books.getFirst();
+	}
+
+	/** Livros cujas capas formam a montagem da série, do primeiro volume em diante. */
+	public List<BookCard> coverBooks() {
+		return books.stream().limit(MAX_COVERS).toList();
 	}
 
 	public Map<ReadingStatus, Long> statusCounts() {

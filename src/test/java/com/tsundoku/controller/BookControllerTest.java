@@ -70,7 +70,8 @@ class BookControllerTest {
 
 		mockMvc.perform(get("/"))
 				.andExpect(content().string(allOf(containsString("<details"), containsString("Trilogia do Realismo"),
-						containsString("2 volumes"), containsString("Quero ler (2)"),
+						containsString("2 volumes"), containsString("--count: 2"),
+						containsString("--index: 1"), containsString("Quero ler (2)"),
 						containsString("href=\"/series/3/volumes/new?language=PT\""))));
 	}
 

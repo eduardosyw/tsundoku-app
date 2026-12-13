@@ -50,6 +50,18 @@
             .tab { @apply -mb-px border-b-2 border-transparent pb-3 text-ink-muted hover:text-ink aria-[current=page]:border-accent aria-[current=page]:text-ink; }
             .choice { @apply rounded-lg border border-line bg-surface px-5 py-4 hover:border-accent aria-[current=page]:border-accent aria-[current=page]:ring-1 aria-[current=page]:ring-accent; }
             .book-grid { @apply grid grid-flow-dense grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-6; }
+            /* Cada capa avança um passo para cima e para a direita; quanto mais volumes, menor o passo */
+            .cover-stack {
+                --step: min(12%, 45% / max(1, var(--count) - 1));
+                @apply relative isolate aspect-2/3;
+            }
+            .cover-stack > * {
+                @apply absolute overflow-hidden rounded-sm shadow-md ring-1 ring-surface;
+                width: calc(100% - var(--step) * (var(--count) - 1));
+                left: calc(var(--step) * var(--index));
+                bottom: calc(var(--step) * var(--index));
+                z-index: calc(var(--count) - var(--index));
+            }
             .field-label { @apply mb-1.5 block text-sm font-medium; }
             .field-hint { @apply font-normal text-ink-muted; }
             .field-input { @apply block h-10 w-full rounded-md border border-line bg-paper px-3 text-sm focus:border-accent focus:outline-2 focus:outline-accent/30; }
