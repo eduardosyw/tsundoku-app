@@ -4,14 +4,25 @@
     <div id="content" class="mx-auto max-w-3xl">
         <h1 class="text-3xl font-semibold">Histórico de leitura</h1>
 
-        <section th:if="${years.isEmpty()}" class="mt-8 rounded-lg border border-line bg-surface px-6 py-16 text-center">
+        <dl th:unless="${history.years.isEmpty()}" class="mt-8 flex gap-12 rounded-lg border border-line bg-surface px-6 py-5">
+            <div class="flex flex-col-reverse">
+                <dt class="text-sm text-ink-muted" th:text="|${history.currentYearCount() == 1 ? 'livro lido' : 'livros lidos'} em ${history.currentYear}|">livros lidos em 2026</dt>
+                <dd class="font-title text-4xl font-semibold text-accent" th:text="${history.currentYearCount()}">12</dd>
+            </div>
+            <div class="flex flex-col-reverse">
+                <dt class="text-sm text-ink-muted">no total</dt>
+                <dd class="font-title text-4xl font-semibold" th:text="${history.total()}">34</dd>
+            </div>
+        </dl>
+
+        <section th:if="${history.years.isEmpty()}" class="mt-8 rounded-lg border border-line bg-surface px-6 py-16 text-center">
             <h2 class="text-xl font-medium">Nenhum livro lido ainda</h2>
             <p class="mt-2 text-ink-muted">Marque um livro como “Lido” na estante e ele aparece aqui.</p>
         </section>
 
-        <section th:each="group : ${years}" class="mt-10">
+        <section th:each="group : ${history.years}" class="mt-10">
             <h2 class="flex items-baseline gap-3 text-2xl font-medium">
-                <span th:text="${group.year} ?: 'Sem data'">2026</span>
+                <span th:text="${group.year} ?: 'Sem ano'">2026</span>
                 <span class="font-body text-sm font-normal text-ink-muted"
                       th:text="${group.books.size() == 1} ? '1 livro' : |${group.books.size()} livros|">3 livros</span>
             </h2>

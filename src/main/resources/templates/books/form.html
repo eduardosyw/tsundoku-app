@@ -60,7 +60,11 @@
                     <div th:replace="~{fragments/fields :: coverField('Em branco, a capa é buscada pelo ISBN ao salvar.')}"></div>
                 </div>
 
-                <div th:replace="~{fragments/fields :: inputField(path='finishedOn', label='Data de conclusão', type='date')}"></div>
+                <div th:replace="~{fragments/fields :: inputField(path='finishedYear', label='Ano da leitura', type='number')}"></div>
+                <div>
+                    <div th:replace="~{fragments/fields :: inputField(path='finishedOn', label='Data de conclusão', type='date')}"></div>
+                    <p class="mt-1.5 text-sm text-ink-muted">Com a data, o ano vem dela.</p>
+                </div>
                 <div th:replace="~{fragments/fields :: ratingField(path='rating')}"></div>
             </div>
 

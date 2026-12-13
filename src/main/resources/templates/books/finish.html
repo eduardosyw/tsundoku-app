@@ -12,12 +12,15 @@
                 aria-labelledby="finish-title"
                 class="m-auto w-full max-w-md rounded-lg border border-line bg-surface p-6 text-ink shadow-xl backdrop:bg-ink/40">
             <h2 id="finish-title" class="text-xl font-semibold">Marcado como lido</h2>
-            <p class="mt-1 text-sm text-ink-muted">Se quiser, registre quando terminou
-                “<span th:text="${finishedBookTitle}">Título</span>” e a sua nota.</p>
+            <p class="mt-1 text-sm text-ink-muted">Confira o ano em que leu “<span th:text="${finishedBookTitle}">Título</span>”.
+                Se informar a data, o ano vem dela.</p>
 
             <form th:attr="hx-post=@{/books/{id}/finish(id=${finishedBookId})}" th:object="${finishForm}"
                   novalidate autocomplete="off" class="mt-5">
                 <div class="grid grid-cols-2 items-start gap-4">
+                    <div class="col-span-2">
+                        <div th:replace="~{fragments/fields :: inputField(path='finishedYear', label='Ano da leitura', type='number')}"></div>
+                    </div>
                     <div th:replace="~{fragments/fields :: inputField(path='finishedOn', label='Data', type='date')}"></div>
                     <div th:replace="~{fragments/fields :: ratingField(path='rating')}"></div>
                 </div>

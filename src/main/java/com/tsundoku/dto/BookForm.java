@@ -2,6 +2,7 @@ package com.tsundoku.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.Year;
 
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -52,6 +53,9 @@ public class BookForm {
 	@Max(value = 5, message = "A nota vai de 1 a 5")
 	private Integer rating;
 
+	@ReadingYear
+	private Year finishedYear;
+
 	@PastOrPresent(message = "A data não pode estar no futuro")
 	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
 	private LocalDate finishedOn;
@@ -79,6 +83,7 @@ public class BookForm {
 		form.genre = book.getGenre();
 		form.status = book.getStatus();
 		form.rating = book.getRating();
+		form.finishedYear = book.getFinishedYear();
 		form.finishedOn = book.getFinishedOn();
 		form.releasedInBrazil = book.isReleasedInBrazil();
 		form.releaseForecast = book.getReleaseForecast();
@@ -159,6 +164,14 @@ public class BookForm {
 		this.rating = rating;
 	}
 
+	public Year getFinishedYear() {
+		return finishedYear;
+	}
+
+	public void setFinishedYear(Year finishedYear) {
+		this.finishedYear = finishedYear;
+	}
+
 	public LocalDate getFinishedOn() {
 		return finishedOn;
 	}
@@ -201,7 +214,8 @@ public class BookForm {
 
 	/** Indica se algum campo além de número, título e status foi preenchido. */
 	public boolean hasDetails() {
-		return isbn != null || coverUrl != null || pageCount != null || rating != null || finishedOn != null;
+		return isbn != null || coverUrl != null || pageCount != null || rating != null || finishedYear != null
+				|| finishedOn != null;
 	}
 
 }

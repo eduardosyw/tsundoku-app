@@ -34,7 +34,7 @@ public interface BookRepository extends JpaRepository<Book, Long> {
 	@Query("""
 			select b from Book b
 			where b.status = LIDO
-			order by b.finishedOn desc nulls last, b.title
+			order by b.finishedYear desc nulls last, b.finishedOn desc nulls last, b.title
 			""")
 	List<Book> findFinished();
 

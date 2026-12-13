@@ -20,6 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
+import java.time.Year;
 import java.util.List;
 import java.util.Optional;
 
@@ -309,7 +310,7 @@ class BookControllerTest {
 		String html = mockMvc.perform(get("/books/new")).andReturn().getResponse().getContentAsString();
 
 		assertThat(List.of("title", "author", "language", "status", "seriesName", "volumeNumber", "isbn", "pageCount",
-				"genre", "coverUrl", "finishedOn", "rating", "releasedInBrazil", "releaseForecast"))
+				"genre", "coverUrl", "finishedYear", "finishedOn", "rating", "releasedInBrazil", "releaseForecast"))
 				.allSatisfy(field -> assertThat(html).containsOnlyOnce(" name=\"" + field + "\""));
 	}
 
@@ -371,12 +372,36 @@ class BookControllerTest {
 	}
 
 	@Test
+	void markingAsFinishedSuggestsTheCurrentYear() throws Exception {
+		BookForm book = new BookForm();
+		book.setTitle("Dom Casmurro");
+		when(bookService.findForm(7L)).thenReturn(book);
+
+		mockMvc.perform(post("/books/7/status").with(csrf()).param("newStatus", "LIDO"))
+				.andExpect(content().string(containsString("name=\"finishedYear\" value=\"" + Year.now() + "\"")));
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "2999, Informe um ano entre 1900 e o atual", "26, Informe um ano entre 1900 e o atual", "abc, Informe um ano válido" })
+	void finishExplainsAnInvalidYear(String year, String message) throws Exception {
+		BookForm book = new BookForm();
+		book.setTitle("Dom Casmurro");
+		when(bookService.findForm(7L)).thenReturn(book);
+
+		mockMvc.perform(post("/books/7/finish").with(csrf()).param("finishedYear", year))
+				.andExpect(content().string(allOf(containsString("showModal"), containsString(message))));
+
+		verify(bookService, never()).finish(any(), any());
+	}
+
+	@Test
 	void finishAcceptsBlankDateAndRating() throws Exception {
-		mockMvc.perform(post("/books/7/finish").with(csrf()).param("finishedOn", "").param("rating", ""))
+		mockMvc.perform(post("/books/7/finish").with(csrf()).param("finishedYear", "").param("finishedOn", "").param("rating", ""))
 				.andExpect(status().isOk())
 				.andExpect(content().string(not(containsString("showModal"))));
 
 		verify(bookService).finish(eq(7L), assertArg(form -> {
+			assertThat(form.getFinishedYear()).isNull();
 			assertThat(form.getFinishedOn()).isNull();
 			assertThat(form.getRating()).isNull();
 		}));

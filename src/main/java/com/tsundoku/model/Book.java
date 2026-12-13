@@ -3,6 +3,7 @@ package com.tsundoku.model;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.Year;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -53,6 +54,8 @@ public class Book {
 	private ReadingStatus status;
 
 	private Integer rating;
+
+	private Year finishedYear;
 
 	private LocalDate finishedOn;
 
@@ -163,8 +166,14 @@ public class Book {
 		return finishedOn;
 	}
 
-	public void setFinishedOn(LocalDate finishedOn) {
-		this.finishedOn = finishedOn;
+	public Year getFinishedYear() {
+		return finishedYear;
+	}
+
+	/** Ano e data mudam juntos: quando há data, o ano vem dela. Os dois podem ser nulos. */
+	public void setFinished(Year year, LocalDate date) {
+		this.finishedOn = date;
+		this.finishedYear = date == null ? year : Year.from(date);
 	}
 
 	public boolean isReleasedInBrazil() {

@@ -17,7 +17,7 @@ public class HistoryController {
 
 	@GetMapping("/history")
 	public String history(Model model) {
-		model.addAttribute("years", historyService.findYears());
+		model.addAttribute("history", historyService.findHistory());
 		return "history";
 	}
 

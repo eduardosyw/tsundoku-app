@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.Year;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -186,6 +187,21 @@ class BookServiceTest {
 		assertThat(book.getRating()).isEqualTo(5);
 	}
 
+	@ParameterizedTest
+	@CsvSource({ "2026,, 2026", "2026, 2024-05-10, 2024", ", 2024-05-10, 2024", ",," })
+	void finishTakesTheYearFromTheDateWhenThereIsOne(Integer year, LocalDate date, Integer expected) {
+		Book book = new Book();
+		when(bookRepository.findById(1L)).thenReturn(Optional.of(book));
+		FinishReadingForm form = new FinishReadingForm();
+		form.setFinishedYear(year == null ? null : Year.of(year));
+		form.setFinishedOn(date);
+
+		service.finish(1L, form);
+
+		assertThat(book.getFinishedYear()).isEqualTo(expected == null ? null : Year.of(expected));
+		assertThat(book.getFinishedOn()).isEqualTo(date);
+	}
+
 	@Test
 	void finishAcceptsNoDateAndNoRating() {
 		Book book = new Book();
@@ -257,7 +273,7 @@ class BookServiceTest {
 	private Book finishedBook() {
 		Book book = new Book();
 		book.setStatus(ReadingStatus.LIDO);
-		book.setFinishedOn(LocalDate.of(2024, 5, 10));
+		book.setFinished(null, LocalDate.of(2024, 5, 10));
 		book.setRating(4);
 		return book;
 	}

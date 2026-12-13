@@ -43,6 +43,7 @@
                                 </div>
                                 <div th:replace="~{fragments/fields :: inputField(path=${path + '.isbn'}, label='ISBN')}"></div>
                                 <div th:replace="~{fragments/fields :: inputField(path=${path + '.pageCount'}, label='Páginas', type='number')}"></div>
+                                <div th:replace="~{fragments/fields :: inputField(path=${path + '.finishedYear'}, label='Ano da leitura', type='number')}"></div>
                                 <div th:replace="~{fragments/fields :: inputField(path=${path + '.finishedOn'}, label='Data de conclusão', type='date')}"></div>
                                 <div th:replace="~{fragments/fields :: ratingField(path=${path + '.rating'})}"></div>
                             </div>

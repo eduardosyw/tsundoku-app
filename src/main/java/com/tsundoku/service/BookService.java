@@ -54,7 +54,7 @@ public class BookService {
 	public void finish(Long id, FinishReadingForm form) {
 		Book book = findById(id);
 		book.setStatus(ReadingStatus.LIDO);
-		book.setFinishedOn(form.getFinishedOn());
+		book.setFinished(form.getFinishedYear(), form.getFinishedOn());
 		book.setRating(form.getRating());
 	}
 
@@ -84,7 +84,7 @@ public class BookService {
 		book.setGenre(form.getGenre());
 		book.setStatus(form.getStatus());
 		book.setRating(form.getRating());
-		book.setFinishedOn(form.getFinishedOn());
+		book.setFinished(form.getFinishedYear(), form.getFinishedOn());
 		book.setRelease(form.isReleasedInBrazil(), form.getReleaseForecast());
 		book.setSeries(series, form.getVolumeNumber());
 	}
