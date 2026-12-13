@@ -1,6 +1,8 @@
 package com.tsundoku.controller;
 
+import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -14,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +24,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.tsundoku.dto.BookCard;
 import com.tsundoku.model.Book;
 import com.tsundoku.model.Language;
 import com.tsundoku.model.ReadingStatus;
@@ -38,18 +42,41 @@ class BookControllerTest {
 	private BookService bookService;
 
 	@Test
-	void listShowsBooks() throws Exception {
-		when(bookService.findAll()).thenReturn(List.of(book()));
+	void listShowsBooksWithAmazonLinkAndCover() throws Exception {
+		when(bookService.findShelf(null)).thenReturn(Map.of(Language.PT, List.of(card("https://capas.example/1.jpg"))));
 
 		mockMvc.perform(get("/"))
 				.andExpect(status().isOk())
-				.andExpect(content().string(containsString("Dom Casmurro")))
-				.andExpect(content().string(containsString("Quero ler")));
+				.andExpect(content().string(allOf(containsString("Dom Casmurro"), containsString("1 livro<"),
+						containsString("href=\"https://www.amazon.com.br/s?k=Dom+Casmurro\""),
+						containsString("src=\"https://capas.example/1.jpg\""),
+						containsString("action=\"/books/7/delete\""))));
+	}
+
+	@Test
+	void listOmitsImageWhenBookHasNoCover() throws Exception {
+		when(bookService.findShelf(null)).thenReturn(Map.of(Language.PT, List.of(card(null))));
+
+		mockMvc.perform(get("/")).andExpect(content().string(not(containsString("<img"))));
+	}
+
+	@Test
+	void listFiltersByStatus() throws Exception {
+		when(bookService.findShelf(ReadingStatus.LENDO)).thenReturn(Map.of());
+
+		mockMvc.perform(get("/").param("status", "LENDO"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("Nenhum livro em “Lendo”")));
+	}
+
+	@Test
+	void listRejectsUnknownStatus() throws Exception {
+		mockMvc.perform(get("/").param("status", "INVALIDO")).andExpect(status().isBadRequest());
 	}
 
 	@Test
 	void listShowsEmptyState() throws Exception {
-		when(bookService.findAll()).thenReturn(List.of());
+		when(bookService.findShelf(null)).thenReturn(Map.of());
 
 		mockMvc.perform(get("/")).andExpect(content().string(containsString("Sua estante está vazia")));
 	}
@@ -107,6 +134,11 @@ class BookControllerTest {
 		mockMvc.perform(get("/books/99/edit"))
 				.andExpect(status().isNotFound())
 				.andExpect(content().string(containsString("Não encontrado")));
+	}
+
+	private BookCard card(String coverUrl) {
+		return new BookCard(7L, "Dom Casmurro", "Machado de Assis", coverUrl, Language.PT, ReadingStatus.QUERO_LER, null,
+				"https://www.amazon.com.br/s?k=Dom+Casmurro");
 	}
 
 	private Book book() {

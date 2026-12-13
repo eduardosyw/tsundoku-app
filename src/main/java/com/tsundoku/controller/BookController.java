@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.tsundoku.dto.BookForm;
@@ -48,8 +49,9 @@ public class BookController {
 	}
 
 	@GetMapping("/")
-	public String list(Model model) {
-		model.addAttribute("books", bookService.findAll());
+	public String list(@RequestParam(name = "status", required = false) ReadingStatus status, Model model) {
+		model.addAttribute("shelf", bookService.findShelf(status));
+		model.addAttribute("selectedStatus", status);
 		return "books/list";
 	}
 

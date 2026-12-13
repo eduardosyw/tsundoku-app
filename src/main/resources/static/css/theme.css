@@ -17,6 +17,11 @@
     --accent: #9E472A;
     --accent-hover: #7D361F;
 
+    /* Capa provisória dos livros sem imagem */
+    --placeholder-pt: #5B3A29;
+    --placeholder-en: #2F4A45;
+    --placeholder-ink: #F6EDDF;
+
     /* Fontes */
     --title-font: "Lora", Georgia, serif;
     --body-font: "Inter", system-ui, sans-serif;

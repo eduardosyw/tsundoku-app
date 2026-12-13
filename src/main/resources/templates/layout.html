@@ -27,13 +27,18 @@
             --color-ink-muted: var(--ink-muted);
             --color-accent: var(--accent);
             --color-accent-hover: var(--accent-hover);
+            --color-placeholder-pt: var(--placeholder-pt);
+            --color-placeholder-en: var(--placeholder-en);
+            --color-placeholder-ink: var(--placeholder-ink);
             --font-title: var(--title-font);
             --font-body: var(--body-font);
         }
 
         @layer components {
             .btn-primary { @apply inline-block cursor-pointer rounded-md bg-accent px-4 py-2 text-sm font-medium text-surface hover:bg-accent-hover; }
+            .btn-secondary { @apply inline-block cursor-pointer rounded-md border border-line px-3 py-1.5 text-center text-sm font-medium text-accent hover:border-accent hover:text-accent-hover; }
             .badge { @apply inline-block rounded-full border border-line bg-paper px-2.5 py-0.5 text-xs font-medium text-ink-muted; }
+            .tab { @apply -mb-px border-b-2 border-transparent pb-3 text-ink-muted hover:text-ink aria-[current=page]:border-accent aria-[current=page]:text-ink; }
             .field-label { @apply mb-1.5 block text-sm font-medium; }
             .field-hint { @apply font-normal text-ink-muted; }
             .field-input { @apply block h-10 w-full rounded-md border border-line bg-paper px-3 text-sm focus:border-accent focus:outline-2 focus:outline-accent/30; }

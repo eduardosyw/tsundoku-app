@@ -1,18 +1,26 @@
 package com.tsundoku.service;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.tsundoku.dto.BookCard;
 import com.tsundoku.dto.BookForm;
 import com.tsundoku.model.Book;
+import com.tsundoku.model.Language;
+import com.tsundoku.model.ReadingStatus;
 import com.tsundoku.repository.BookRepository;
 
 @Service
 @Transactional(readOnly = true)
 public class BookService {
+
+	private static final Sort BY_TITLE = Sort.by("title");
 
 	private final BookRepository repository;
 
@@ -20,8 +28,13 @@ public class BookService {
 		this.repository = repository;
 	}
 
-	public List<Book> findAll() {
-		return repository.findAll(Sort.by("title"));
+	/** Agrupa os livros por idioma, na ordem do enum. Sem status, traz todos; idiomas sem livros não aparecem. */
+	public Map<Language, List<BookCard>> findShelf(ReadingStatus status) {
+		List<Book> books = status == null ? repository.findAll(BY_TITLE) : repository.findByStatus(status, BY_TITLE);
+		return books.stream()
+				.map(book -> BookCard.from(book, AmazonLinkBuilder.build(book)))
+				.collect(Collectors.groupingBy(BookCard::language, () -> new EnumMap<>(Language.class),
+						Collectors.toList()));
 	}
 
 	public Book findById(Long id) {

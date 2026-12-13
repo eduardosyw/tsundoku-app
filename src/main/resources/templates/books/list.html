@@ -7,45 +7,34 @@
         <p th:if="${message}" th:text="${message}" role="status"
            class="mt-6 rounded-md border border-line bg-surface px-4 py-3 text-sm">Mensagem</p>
 
-        <section th:if="${books.isEmpty()}" class="mt-8 rounded-lg border border-line bg-surface px-6 py-16 text-center">
-            <h2 class="text-xl font-medium">Sua estante está vazia</h2>
-            <p class="mt-2 text-ink-muted">Adicione o primeiro livro para começar.</p>
-            <a th:href="@{/books/new}" class="btn-primary mt-6">Adicionar livro</a>
+        <nav aria-label="Filtrar por status" class="mt-6 flex flex-wrap gap-6 border-b border-line text-sm font-medium">
+            <a th:href="@{/}" class="tab" th:attr="aria-current=${selectedStatus == null ? 'page' : null}">Todos</a>
+            <a th:each="item : ${statuses}" th:href="@{/(status=${item})}" class="tab"
+               th:attr="aria-current=${item == selectedStatus ? 'page' : null}" th:text="${item.label}">Quero ler</a>
+        </nav>
+
+        <section th:if="${shelf.isEmpty()}" class="mt-8 rounded-lg border border-line bg-surface px-6 py-16 text-center">
+            <th:block th:if="${selectedStatus == null}">
+                <h2 class="text-xl font-medium">Sua estante está vazia</h2>
+                <p class="mt-2 text-ink-muted">Adicione o primeiro livro para começar.</p>
+                <a th:href="@{/books/new}" class="btn-primary mt-6">Adicionar livro</a>
+            </th:block>
+            <h2 th:unless="${selectedStatus == null}" class="text-xl font-medium"
+                th:text="|Nenhum livro em “${selectedStatus.label}”|">Nenhum livro</h2>
         </section>
 
-        <div th:unless="${books.isEmpty()}" class="mt-8 overflow-x-auto rounded-lg border border-line bg-surface">
-            <table class="w-full text-left text-sm">
-                <thead class="border-b border-line text-ink-muted">
-                    <tr>
-                        <th class="px-5 py-3 font-medium">Livro</th>
-                        <th class="px-5 py-3 font-medium">Idioma</th>
-                        <th class="px-5 py-3 font-medium">Status</th>
-                        <th class="px-5 py-3 font-medium">Nota</th>
-                        <th class="px-5 py-3"><span class="sr-only">Ações</span></th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-line">
-                    <tr th:each="book : ${books}">
-                        <td class="px-5 py-4">
-                            <span class="block font-title text-base font-medium" th:text="${book.title}">Título</span>
-                            <span class="text-ink-muted" th:if="${book.author}" th:text="${book.author}">Autor</span>
-                        </td>
-                        <td class="px-5 py-4"><span class="badge" th:text="${book.language}" th:title="${book.language.label}">PT</span></td>
-                        <td class="px-5 py-4"><span class="badge whitespace-nowrap" th:text="${book.status.label}">Quero ler</span></td>
-                        <td class="px-5 py-4 whitespace-nowrap" th:text="${book.rating} ? |${book.rating} de 5| : '–'">–</td>
-                        <td class="px-5 py-4">
-                            <div class="flex items-center justify-end gap-4">
-                                <a th:href="@{/books/{id}/edit(id=${book.id})}" class="text-accent hover:text-accent-hover hover:underline">Editar</a>
-                                <form th:action="@{/books/{id}/delete(id=${book.id})}" method="post" th:data-title="${book.title}"
-                                      onsubmit="return confirm('Excluir “' + this.dataset.title + '”? Essa ação não pode ser desfeita.')">
-                                    <button type="submit" class="cursor-pointer text-ink-muted hover:text-ink hover:underline">Excluir</button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+        <section th:each="entry : ${shelf}" class="mt-10">
+            <h2 class="flex items-baseline gap-3 text-2xl font-medium">
+                <span th:text="${entry.key.label}">Português</span>
+                <span class="font-body text-sm font-normal text-ink-muted"
+                      th:text="${entry.value.size() == 1} ? '1 livro' : |${entry.value.size()} livros|">3 livros</span>
+            </h2>
+            <div class="mt-5 grid grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-6">
+                <th:block th:each="book : ${entry.value}">
+                    <article th:replace="~{books/card :: card(${book})}"></article>
+                </th:block>
+            </div>
+        </section>
     </div>
 </body>
 </html>

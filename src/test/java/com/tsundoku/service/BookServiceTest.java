@@ -3,11 +3,14 @@ package com.tsundoku.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -16,9 +19,12 @@ import org.mockito.AdditionalAnswers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 
+import com.tsundoku.dto.BookCard;
 import com.tsundoku.dto.BookForm;
 import com.tsundoku.model.Book;
+import com.tsundoku.model.Language;
 import com.tsundoku.model.ReadingStatus;
 import com.tsundoku.repository.BookRepository;
 
@@ -30,6 +36,29 @@ class BookServiceTest {
 
 	@InjectMocks
 	private BookService service;
+
+	@Test
+	void findShelfGroupsBooksByLanguageWithPortugueseFirst() {
+		when(repository.findAll(any(Sort.class))).thenReturn(
+				List.of(book("Dune", Language.EN), book("Emma", Language.EN), book("Iracema", Language.PT)));
+
+		Map<Language, List<BookCard>> shelf = service.findShelf(null);
+
+		assertThat(shelf.keySet()).containsExactly(Language.PT, Language.EN);
+		assertThat(shelf.get(Language.PT)).extracting(BookCard::title).containsExactly("Iracema");
+		assertThat(shelf.get(Language.EN)).extracting(BookCard::title).containsExactly("Dune", "Emma");
+	}
+
+	@Test
+	void findShelfFiltersByStatusAndOmitsLanguagesWithoutBooks() {
+		when(repository.findByStatus(eq(ReadingStatus.LENDO), any(Sort.class)))
+				.thenReturn(List.of(book("Dune", Language.EN)));
+
+		Map<Language, List<BookCard>> shelf = service.findShelf(ReadingStatus.LENDO);
+
+		assertThat(shelf).containsOnlyKeys(Language.EN);
+		verify(repository, never()).findAll(any(Sort.class));
+	}
 
 	@Test
 	void createRemovesHyphensAndSpacesFromIsbn() {
@@ -118,6 +147,13 @@ class BookServiceTest {
 
 	private void returnSavedBook() {
 		when(repository.save(any(Book.class))).then(AdditionalAnswers.returnsFirstArg());
+	}
+
+	private Book book(String title, Language language) {
+		Book book = new Book();
+		book.setTitle(title);
+		book.setLanguage(language);
+		return book;
 	}
 
 	private BookForm form(String isbn) {

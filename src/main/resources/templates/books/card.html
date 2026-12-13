@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <article th:fragment="card(book)" class="flex flex-col overflow-hidden rounded-lg border border-line bg-surface">
+        <!-- A capa provisória fica sempre por baixo: se a imagem faltar ou falhar, é ela que aparece -->
+        <div class="relative aspect-2/3 p-3 text-placeholder-ink"
+             th:classappend="${book.language.name() == 'PT'} ? 'bg-placeholder-pt' : 'bg-placeholder-en'">
+            <div aria-hidden="true" class="flex h-full flex-col items-center justify-center gap-4 border border-placeholder-ink/40 p-3 text-center">
+                <span class="line-clamp-5 font-title text-lg leading-snug font-medium wrap-anywhere" th:text="${book.title}">Título</span>
+                <span class="w-8 border-t border-placeholder-ink/60"></span>
+                <span th:if="${book.author}" class="line-clamp-2 text-xs wrap-anywhere" th:text="${book.author}">Autor</span>
+            </div>
+            <img th:if="${book.coverUrl}" th:src="${book.coverUrl}" th:alt="|Capa de ${book.title}|"
+                 loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"
+                 class="absolute inset-0 h-full w-full object-cover">
+        </div>
+
+        <div class="flex grow flex-col p-4">
+            <h3 class="line-clamp-2 text-base leading-snug font-medium wrap-anywhere" th:text="${book.title}" th:title="${book.title}">Título</h3>
+            <p th:if="${book.author}" class="mt-1 line-clamp-1 text-sm text-ink-muted" th:text="${book.author}" th:title="${book.author}">Autor</p>
+
+            <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                <span class="badge" th:text="${book.language}" th:title="${book.language.label}">PT</span>
+                <span class="badge" th:text="${book.status.label}">Quero ler</span>
+                <span th:if="${book.rating}" class="badge" th:text="|Nota ${book.rating}|">Nota 5</span>
+            </div>
+
+            <div class="mt-auto pt-4">
+                <a th:href="${book.amazonUrl}" target="_blank" rel="noopener noreferrer" class="btn-secondary w-full">Ver na Amazon</a>
+                <div class="mt-3 flex justify-between text-sm">
+                    <a th:href="@{/books/{id}/edit(id=${book.id})}" class="text-ink-muted hover:text-ink hover:underline">Editar</a>
+                    <form th:action="@{/books/{id}/delete(id=${book.id})}" method="post" th:data-title="${book.title}"
+                          onsubmit="return confirm('Excluir “' + this.dataset.title + '”? Essa ação não pode ser desfeita.')">
+                        <button type="submit" class="cursor-pointer text-ink-muted hover:text-ink hover:underline">Excluir</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </article>
+</body>
+</html>
