@@ -6,7 +6,7 @@
         <h1 class="text-3xl font-semibold" th:text="${bookId == null ? 'Adicionar livro' : 'Editar livro'}">Adicionar livro</h1>
 
         <form th:action="${bookId == null} ? @{/books} : @{/books/{id}(id=${bookId})}" th:object="${bookForm}"
-              method="post" novalidate class="mt-8 rounded-lg border border-line bg-surface p-6">
+              method="post" novalidate autocomplete="off" class="mt-8 rounded-lg border border-line bg-surface p-6">
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div class="sm:col-span-2">
                     <label for="title" class="field-label">Título</label>

@@ -38,6 +38,15 @@
             .btn-primary { @apply inline-block cursor-pointer rounded-md bg-accent px-4 py-2 text-sm font-medium text-surface hover:bg-accent-hover; }
             .btn-secondary { @apply inline-block cursor-pointer rounded-md border border-line px-3 py-1.5 text-center text-sm font-medium text-accent hover:border-accent hover:text-accent-hover; }
             .badge { @apply inline-block rounded-full border border-line bg-paper px-2.5 py-0.5 text-xs font-medium text-ink-muted; }
+            .badge[data-status] {
+                color: var(--status);
+                background-color: color-mix(in srgb, var(--status) 12%, var(--surface));
+                border-color: color-mix(in srgb, var(--status) 35%, var(--surface));
+            }
+            .badge[data-status=QUERO_LER] { --status: var(--status-quero-ler); }
+            .badge[data-status=LENDO] { --status: var(--status-lendo); }
+            .badge[data-status=LIDO] { --status: var(--status-lido); }
+            .badge[data-status=ABANDONADO] { --status: var(--status-abandonado); }
             .tab { @apply -mb-px border-b-2 border-transparent pb-3 text-ink-muted hover:text-ink aria-[current=page]:border-accent aria-[current=page]:text-ink; }
             .field-label { @apply mb-1.5 block text-sm font-medium; }
             .field-hint { @apply font-normal text-ink-muted; }

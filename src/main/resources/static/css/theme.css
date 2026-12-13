@@ -22,6 +22,12 @@
     --placeholder-en: #2F4A45;
     --placeholder-ink: #F6EDDF;
 
+    /* Status: cada cor vira o texto do badge e, mais clara, o fundo e a borda */
+    --status-quero-ler: #85560A;
+    --status-lendo: #2C5A87;
+    --status-lido: #35693B;
+    --status-abandonado: #66605B;
+
     /* Fontes */
     --title-font: "Lora", Georgia, serif;
     --body-font: "Inter", system-ui, sans-serif;
