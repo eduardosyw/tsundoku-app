@@ -9,13 +9,14 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import com.tsundoku.model.Language;
 import com.tsundoku.model.ReadingStatus;
 
-/** O que os formulários de livro e de série têm em comum. */
-@ControllerAdvice(assignableTypes = { BookController.class, SeriesController.class })
+/** O que os formulários de livro, de série e de importação têm em comum. */
+@ControllerAdvice(assignableTypes = { BookController.class, SeriesController.class, ImportController.class })
 public class FormControllerAdvice {
 
-	/** Remove espaços nas pontas e trata campo vazio como null. */
+	/** Remove espaços nas pontas, trata campo vazio como null e aceita listas do tamanho da importação (o padrão é 256). */
 	@InitBinder
-	void trimStrings(WebDataBinder binder) {
+	void configure(WebDataBinder binder) {
+		binder.setAutoGrowCollectionLimit(ImportController.MAX_LINES);
 		binder.registerCustomEditor(String.class, new StringTrimmerEditor(true));
 	}
 

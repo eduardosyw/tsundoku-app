@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -44,6 +45,17 @@ class SeriesControllerTest {
 
 	@MockitoBean
 	private BookSearchService bookSearchService;
+
+	@Test
+	void newSeriesAcceptsDataFromTheImport() throws Exception {
+		mockMvc.perform(get("/series/new").param("name", "mistborn").param("author", "").param("language", "EN")
+				.param("volumeCount", "4"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(allOf(containsString("value=\"mistborn\""),
+						containsString("value=\"EN\" selected"), not(containsString("Informe o nome")))));
+
+		verify(seriesService, times(4)).addVolume(any());
+	}
 
 	@Test
 	void createSavesAndRedirects() throws Exception {

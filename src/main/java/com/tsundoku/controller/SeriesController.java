@@ -28,7 +28,9 @@ public class SeriesController {
 	/** Só o trecho dos volumes, que o HTMX troca na página sem recarregar o resto do formulário. */
 	private static final String VOLUMES_FRAGMENT = FORM_VIEW + " :: volumes";
 
-	private static final int INITIAL_VOLUMES = 2;
+	private static final String INITIAL_VOLUMES = "2";
+
+	private static final int MAX_VOLUMES = 50;
 
 	private final SeriesService seriesService;
 
@@ -39,13 +41,13 @@ public class SeriesController {
 		this.bookSearchService = bookSearchService;
 	}
 
+	/** Nome, autor e idioma podem vir na URL: é assim que a importação abre uma série encontrada na lista. */
 	@GetMapping("/new")
-	public String newSeries(Model model) {
-		SeriesForm form = new SeriesForm();
-		for (int i = 0; i < INITIAL_VOLUMES; i++) {
+	public String newSeries(@ModelAttribute("seriesForm") SeriesForm form, BindingResult result,
+			@RequestParam(name = "volumeCount", defaultValue = INITIAL_VOLUMES) int volumeCount) {
+		for (int i = 0; i < Math.clamp(volumeCount, 1, MAX_VOLUMES); i++) {
 			seriesService.addVolume(form);
 		}
-		model.addAttribute("seriesForm", form);
 		return FORM_VIEW;
 	}
 

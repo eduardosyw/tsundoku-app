@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Importar lista', ~{::#content})}">
+<body>
+    <div id="content" class="mx-auto max-w-2xl">
+        <h1 class="text-3xl font-semibold">Importar lista</h1>
+        <p class="mt-2 text-ink-muted">Cole a lista do WhatsApp com um livro por linha. Nada é salvo antes de você conferir.</p>
+
+        <form th:action="@{/import/preview}" method="post" autocomplete="off" class="mt-6 rounded-lg border border-line bg-surface p-6">
+            <label for="text" class="field-label">Lista de livros</label>
+            <textarea id="text" name="text" rows="14" required autofocus th:text="${text}" class="field-input h-auto py-2 leading-relaxed"
+                      placeholder="PORTUGUÊS:&#10;Dom Casmurro - Machado de Assis&#10;Iracema&#10;&#10;INGLÊS:&#10;Frankenstein - Mary Shelley"></textarea>
+            <p th:if="${error}" th:text="${error}" role="alert" class="field-error">Erro</p>
+
+            <label for="language" class="field-label mt-5">Idioma <span class="field-hint">(das linhas antes do primeiro cabeçalho)</span></label>
+            <select id="language" name="language" class="field-input sm:w-60">
+                <option th:each="option : ${languages}" th:value="${option}" th:text="${option.label}"
+                        th:selected="${option == language}">Português</option>
+            </select>
+
+            <div class="mt-8 flex items-center justify-end gap-5">
+                <a th:href="@{/}" class="text-sm text-ink-muted hover:text-ink hover:underline">Cancelar</a>
+                <button type="submit" class="btn-primary">Conferir</button>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

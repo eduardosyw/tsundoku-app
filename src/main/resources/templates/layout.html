@@ -80,6 +80,7 @@
             <nav th:unless="${hideMenu}" class="flex items-center gap-7 text-sm font-medium">
                 <a th:href="@{/}" class="text-ink-muted hover:text-ink">Estante</a>
                 <a th:href="@{/history}" class="text-ink-muted hover:text-ink">Histórico</a>
+                <a th:href="@{/import}" class="text-ink-muted hover:text-ink">Importar lista</a>
                 <a th:href="@{/books/new}" class="btn-primary">Adicionar livro</a>
                 <form th:action="@{/logout}" method="post">
                     <button type="submit" class="cursor-pointer text-ink-muted hover:text-ink">Sair</button>
